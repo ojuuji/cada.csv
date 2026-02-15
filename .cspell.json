@@ -1,0 +1,31 @@
+{
+	"words": [
+		"birefnet",
+		"bria",
+		"cada",
+		"exiftool",
+		"figsize",
+		"imshow",
+		"inaxes",
+		"jpegopt",
+		"LANCZOS",
+		"linalg",
+		"magick",
+		"mogrify",
+		"nullglob",
+		"pdfimages",
+		"pdftoppm",
+		"procs",
+		"rclone",
+		"rembg",
+		"rmbg",
+		"singlefile",
+		"skimage",
+		"smask",
+		"ssim",
+		"webp"
+	],
+	"ignorePaths": [
+		".gitignore"
+	]
+}

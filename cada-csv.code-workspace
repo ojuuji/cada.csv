@@ -1,0 +1,46 @@
+{
+	"folders": [
+		{
+			"path": "."
+		}
+	],
+	"settings": {
+		"files.associations": {
+			"**/site/**/*.html": "liquid",
+			"**/site/**/*.txt": "liquid",
+			"**/site/**/*.xml": "liquid"
+		},
+		"files.exclude": {
+			"*/.jekyll-cache": true,
+			"*/_site": true,
+			"*/Gemfile.lock": true,
+			"*/build": true
+		},
+		"html.format.wrapLineLength": 0,
+		"rubyLsp.rubyVersionManager": {
+			"identifier": "none"
+		},
+		"workbench.tree.indent": 16,
+		"[liquid]": {
+			"editor.wordWrap": "on"
+		},
+		"[ruby]": {
+			"editor.formatOnSave": false
+		}
+	},
+	"tasks": {
+		"version": "2.0.0",
+		"tasks": [
+			{
+				"label": "Jekyll Serve",
+				"command": "bundle exec jekyll serve",
+				"options": {"cwd": "site"},
+				"type": "shell",
+				"group": {
+					"kind": "build",
+					"isDefault": true
+				}
+			}
+		]
+	}
+}
