@@ -10,28 +10,30 @@ cd "$(dirname "$(readlink -f "$BASH_SOURCE")")/../sets"
 
 echo ":: invalid SKU:"
 
-grep -Po _SKU=.+ C*/?/info.ini | grep -vx '\(C[0-9]\+\).\+_SKU=\(403AR\100[01][0-9]\|06.03.00\1.0[1-9]\)' || true
+grep -Po _SKU=.+ C*/*/info.ini | grep -vx '\(C[0-9]\+\).\+_SKU=\(403AR\100[01][0-9]\|06.03.00\1.0[1-9]\)' || true
 
 echo ":: no SKU:"
 
 while read ini; do
 	grep -q _SKU= "$ini" || echo "$ini"
-done < <(grep -lx version_verified=1 C*/?/info.ini)
+done < <(grep -lx version_verified=1 C*/*/info.ini)
 
 echo ":: no version_verified:"
 
-for ini in C*/?/info.ini; do
+for ini in C*/*/info.ini; do
 	grep -q '^version_verified=' "$ini" || echo "$ini"
 done
 
 echo ":: version_verified mismatch with actual version:"
 
-for dir in C*/?; do
-	ver="$(grep -Po 'version_verified=\K.*' "$dir/info.ini")";
-	if [[ "$ver" == "1" ]]; then
-		grep -Pq '\d$' <<<"$dir" || echo "$dir : $ver"
+for ini in C*/*/info.ini; do
+	dir="$(dirname "$ini")"
+	ver="$(grep -Po 'version_verified=\K.*' "$ini")";
+
+	if [[ "$ver" == "1" || "$ver" == "2" ]]; then
+		grep -Pq '/\d+$' <<<"$dir" || echo "$dir : $ver"
 	elif [[ "$ver" == "0" ]]; then
-		grep -Pq '[A-Z]$' <<<"$dir" || echo "$dir : $ver"
+		grep -Pq '/X\d+$' <<<"$dir" || echo "$dir : $ver"
 	elif [[ "$ver" != "n/a" ]]; then
 		echo "$dir : $ver"
 	fi

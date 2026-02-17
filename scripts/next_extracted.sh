@@ -11,7 +11,7 @@ reindex=0
 
 cd "$(dirname "$(readlink -f "$BASH_SOURCE")")/../sets"
 
-for ini in C*/?/info.ini; do
+for ini in C*/*/info.ini; do
 	grep -qEx 'pieces_extracted=(0|n/a)' "$ini" && continue
 
 	dir="$(dirname "$ini")/pieces-extracted-merged"

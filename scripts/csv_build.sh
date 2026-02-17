@@ -43,31 +43,31 @@ RunMagick()
 
 InnerIndex()
 {
-	[[ $# -eq 1 ]]    || Die "expected one arg but got $# args"
-	[[ -d "$1" ]]     || Die "directory '$1' does not exist (pwd: $(pwd))"
-	[[ "$1" == */? ]] || Die "unexpected directory format: '$1'"
+	[[ $# -eq 1 ]] || Die "expected one arg but got $# args"
+	[[ -d "$1" ]]  || Die "directory '$1' does not exist (pwd: $(pwd))"
+	[[ "$1" =~ ^sets/C[0-9]+/X?[0-9]+$ ]] || Die "unexpected directory format: '$1'"
 
 	local dir="$1"
-	mkdir -p tmp/index/$dir || DIe "failed to create directory 'tmp/index/$dir'"
+	local out_dir="tmp/index/$dir"
+	mkdir -p "$out_dir" || Die "failed to create directory '$out_dir'"
 
-	local set_num="${dir::-2}"
-	set_num="${set_num##*/}"
-	local ver_num="${dir: -1}"
+	local ver_num="${dir##*/}"
+	local set_num="${dir:5:$((${#dir}-${#ver_num}-6))}"
 
 	local name failure= status=skipped
 	for name in bom pieces-exported pieces-extracted; do
 		if [[ -d "$dir/$name" ]]; then
-			RunMagick identify -format "$set_num,$ver_num,%f,%w,%h\n" "$dir/$name/*.{jp?,png}" > "tmp/index/$dir/$name.csv"
+			RunMagick identify -format "$set_num,$ver_num,%f,%w,%h\n" "$dir/$name/*.{jp?,png}" > "$out_dir/$name.csv"
 			[[ $? -ne 0 ]] && failure=error || status=OK
 		fi
 	done
 
 	if [[ -f "$dir/inventory.csv" ]]; then
-		sed -s "s/^/$set_num,$ver_num,/" "$dir/inventory.csv" > "tmp/index/$dir/inventory.csv"
+		sed -s "s/^/$set_num,$ver_num,/" "$dir/inventory.csv" > "$out_dir/inventory.csv"
 		[[ $? -ne 0 ]] && failure=error || status=OK
 	fi
 
-	Info "$dir ...${failure:-$status}"
+	Info "$(printf "%-14s" "$dir") ...${failure:-$status}"
 }
 
 BuildImgIndex()
@@ -83,7 +83,7 @@ BuildImgIndex()
 		[[ "$reset" -eq 0 ]] || rm -rf tmp/index || Die "failed to remove tmp/index directory"
 		mkdir -p tmp/index || Die "failed to create tmp/index directory"
 
-		ls -d sets/C*/? | xargs -n1 -P"$(nproc || echo 1)" "$script_path" inner-index || Die "failed to rebuild img index"
+		find sets -mindepth 2 -maxdepth 2 -type d -not -path '*+*' | xargs -n1 -P"$(nproc || echo 1)" "$script_path" inner-index || Die "failed to rebuild img index"
 	fi
 }
 
