@@ -122,8 +122,7 @@ Convert()
 	[[ -z "$quantity" ]] || Die "file does not end with piece num"
 	[[ "$has_dupes" -eq 0 ]] || Die "file has duplicates"
 
-	grep -v ^total_bom= info.ini | sed "\$a total_bom=$pieces" | sort -fo info.ini.sorted
-	mv info.ini.sorted info.ini
+	sed -i "/^total_bom=/d; \$a total_bom=$pieces" info.ini
 
 	Info "pieces: $pieces"
 }

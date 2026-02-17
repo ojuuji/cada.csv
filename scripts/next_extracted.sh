@@ -11,13 +11,15 @@ reindex=0
 
 cd "$(dirname "$(readlink -f "$BASH_SOURCE")")/../sets"
 
+key=pieces_extracted_avg_size
+
 for ini in C*/*/info.ini; do
 	grep -qEx 'pieces_extracted=(0|n/a)' "$ini" && continue
 
 	dir="$(dirname "$ini")/pieces-extracted-merged"
 	[[ -d "$dir" ]] || continue
 
-	if [[ "$reindex" -eq 1 ]] || ! grep -q ^pieces_extracted_avg_size= "$ini"; then
+	if [[ "$reindex" -eq 1 ]] || ! grep -q "^$key=" "$ini"; then
 		printf ":: calculating avg. size for %-40s ..." "$dir" >&2
 
 		total_w=0
@@ -34,12 +36,11 @@ for ini in C*/*/info.ini; do
 		((total_h/=count))
 		printf " %3dx%-3d\n" "$total_w" "$total_h" >&2
 
-		grep -v ^pieces_extracted_avg_size= "$ini" | sed "\$a pieces_extracted_avg_size=${total_w}x${total_h}" | sort -fo "$ini.sorted"
-		mv "$ini.sorted" "$ini"
+		sed -i "/^$key=/d; \$a $key=${total_w}x${total_h}" "$ini"
 	fi
 
 	if ! grep -qFx pieces_extracted=1 "$ini"; then
-		size="$(grep -Pox 'pieces_extracted_avg_size=\K\d+x\d+' "$ini")"
+		size="$(grep -Pox "$key=\K\d+x\d+" "$ini")"
 		printf " %3sx%-3s %s\n" "${size%x*}" "${size#*x}" "$(dirname "$dir")"
 	fi
 done | sort -nr | head -"${2:-5}"
