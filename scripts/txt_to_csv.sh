@@ -37,7 +37,7 @@ VerifyPieceNum()
 		# cspell:disable
 		local piece_nums=(
 			'J[ABCDEFGHJKMQRTVX]\d{8}'  # JH20160001, standard format
-			'J[ABCDEFHJMQRTVX]\d{4}\.\d{2}'  # JH2016.01, old standard format
+			'J[ABCDEFGHJMQRTVX]\d{4}\.\d{2}'  # JH2016.01, old standard format
 			'JX4045[LR]\d{4}'           # JX4045L0019, JX4045R0020, extension to standard format
 			'J[TV]\d{4}'                # JT8001, JV8026, electronics have color omitted in newer instructions
 			'\d{3}RJ[ABCDEFHGJKMTQVX]\d{8}' # 202RJF30520001, extended format, FYI standard is extended with 201R omitted
