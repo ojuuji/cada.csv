@@ -4,8 +4,8 @@
 #% usage: $ME <command>
 #%
 #% where <command> is one of:
-#%   db [--reset] <out.db>    :: [re]create local db
-#%   parts <in.db> <out.csv>  :: generate parts csv
+#%   db [--reset]     :: [re]create index db
+#%   parts <out.csv>  :: generate parts csv out of index db
 #%
 
 source "$(dirname "$BASH_SOURCE")/common.sh" || exit 1
@@ -59,16 +59,16 @@ BuildImgIndex()
 
 GenerateDb()
 {
-	if [[ -d tmp/index.db && "$reset" -eq 0 ]]; then
-		Info "skipped generating db (already exists)"
+	if [[ -d sets/index.db && "$reset" -eq 0 ]]; then
+		Info "skipped generating index db (already exists)"
 		return
 	fi
 
-	Info "generating db ..."
+	Info "generating index db ..."
 
 	local img_table="set_num TEXT, version TEXT, img TEXT, width INTEGER, height INTEGER"
 
-	sqlite3 tmp/index.db <<SQL || Die "failed to generate db"
+	sqlite3 sets/index.db <<SQL || Die "failed to generate index db"
 .mode csv
 
 DROP TABLE IF EXISTS inventories;
@@ -99,35 +99,16 @@ BuildDb()
 				reset=1
 				shift
 				;;
-			-*)
-				ProcessCommonArgs "$@" && { shift; break; } || shift
-				;;
 			*)
-				break
+				ProcessCommonArgs "$@" && { shift; break; } || shift
 				;;
 		esac
 	done
 
-	[[ $# -gt 0 ]] || Die "missing <out.db> argument"
-	local out="$1"
-	shift
-	[[ $# -eq 0 ]] || Die "$# extra argument(s) for '$COMMAND' command: $@"
-
-	if [[ -f "$out" && "$reset" -eq 0 ]]; then
-		Info "db '$out' already exists"
-		return
-	fi
-
-	local work_dir="$(dirname "$SCRIPT_PATH")/../"
-	pushd "$work_dir" > /dev/null || Die "failed to cd to work dir"
+	cd "$(dirname "$SCRIPT_PATH")/../"
 
 	BuildImgIndex "$reset"
 	GenerateDb "$reset"
-
-	popd > /dev/null || Die "failed to popd"
-
-	Info "copying to '$out' ..."
-	cp "$work_dir/tmp/index.db" "$out"
 
 	Info "done"
 }
@@ -145,6 +126,9 @@ while [[ $# -gt 0 ]]; do
 			COMMAND="$1"
 			shift
 			break
+			;;
+		parts)
+			Die "TODO"
 			;;
 		*)
 			ProcessCommonArgs "$@" && { shift; break; } || shift
