@@ -77,4 +77,24 @@ for ini in C*/*/info.ini; do
 	done < <(grep -Po '\.pdf=\K.+' "$ini")
 done
 
+echo ":: all PDFs are listed:"
+
+# for dir in C*/*/; do
+for dir in C63007/*/; do
+	while IFS= read pdf; do
+		name="$(basename "$pdf")"
+		grep -Pq "^\\Q$name\\E=" "$dir/info.ini" || echo "$dir: $name"
+	done < <(find "$dir" -name '*.pdf')
+done
+
+echo ":: all listed PDFs exist:"
+
+for ini in C*/*/info.ini; do
+	dir="$(dirname "$ini")"
+	while read -r line; do
+		pdf="${line%%=*}"
+		test -f "$dir/$pdf" || echo "$dir: $line"
+	done < <(grep -F '.pdf=' "$ini")
+done
+
 echo ":: done"
