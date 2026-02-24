@@ -1,27 +1,12 @@
 #! /bin/bash
 
-set -eu
+#%
+#% usage: $ME [--model <name> (=bria-rmbg)] rembg|rembg-seq <dir>...
+#%    or: $ME [--reset] thresh|trim|rename|all <dir>...
+#%        where 'all' means 'thresh' -> 'trim' -> 'rename'
+#%
 
-Synopsis()
-{
-	cat <<-EOF >&2
-		usage: $ME [--birefnet|--u2net] --rembg|--rembg-seq <dir>...
-		   or: $ME [--reset] --thresh|--trim|--rename|--all <dir>...
-		where --all means --thresh --> --trim --> --rename
-
-	EOF
-}
-
-Die()
-{
-	echo -e "$ME: $*" >&2
-	exit 1
-}
-
-Info()
-{
-	echo ":: $*" >&2
-}
+source "$(dirname "$BASH_SOURCE")/common.sh" || exit 1
 
 ActionRembg()
 {
@@ -54,8 +39,6 @@ ActionRembg()
 			fi
 		done < <(ls pieces-exported-original/)
 	fi
-
-	chmod a-w "$outdir"/*
 }
 
 ActionThresh()
@@ -98,31 +81,18 @@ ActionThresh()
 
 	Info "applying threshold..."
 	cp -r --no-preserve=mode "$srcdir" pieces-exported-thresh
-	$MAGICK mogrify -channel A -fx "u <= 0.05 ? 0 : u >= 0.95 ? 1 : u" +channel pieces-exported-thresh/*.png
+	RunMagick mogrify -channel A -fx "u <= 0.05 ? 0 : u >= 0.95 ? 1 : u" +channel pieces-exported-thresh/*.png
 
 	Info "highlighting edges..."
 	cp -r pieces-exported-thresh pieces-exported-thresh-hl
-	$MAGICK mogrify -fx "a > 0 && a < 1 ? magenta : u" pieces-exported-thresh-hl/*.png
-
-	# mkdir -p pieces-exported-thresh{,-hl}
-
-	# local src
-	# for src in "$srcdir"/*.png; do
-	# 	Info "magick: $src"
-	# 	local fn="$(basename "$src")"
-	# 	local dst="pieces-exported-thresh/$fn"
-	# 	$MAGICK "$src" -channel A -fx "u <= 0.05 ? 0 : u >= 0.95 ? 1 : u" +channel "$dst"
-	# 	$MAGICK "$dst" -fx "a > 0 && a < 1 ? magenta : u" "pieces-exported-thresh-hl/$fn"
-	# done
+	RunMagick mogrify -fx "a > 0 && a < 1 ? magenta : u" pieces-exported-thresh-hl/*.png
 }
 
 TrimPieceSharp()
 {
 	local name="$(basename "$1")"
 	Info "trimming sharp $name"
-
-#	$MAGICK "$x" -crop "$($MAGICK "$x" -alpha extract -threshold 30% -format "%@" info:)" +repage "pieces-exported-trimmed-sharp/${x#*/}"
-	$MAGICK "$1" \( +clone -alpha extract -threshold 30% -set option:crop "%@" +delete \) -crop "%[crop]" +repage "pieces-exported-trimmed-sharp/$name"
+	RunMagick "$1" \( +clone -alpha extract -threshold 30% -set option:crop "%@" +delete \) -crop "%[crop]" +repage "pieces-exported-trimmed-sharp/$name"
 }
 
 ActionTrim()
@@ -147,7 +117,7 @@ ActionTrim()
 
 	Info "trimming..."
 	cp -r pieces-exported-thresh pieces-exported-trimmed
-	$MAGICK mogrify -trim pieces-exported-trimmed/*.png
+	RunMagick mogrify -trim pieces-exported-trimmed/*.png
 
 	if [[ "$make_sharp" -ne 0 ]]; then
 		mkdir -p pieces-exported-trimmed-sharp
@@ -155,7 +125,7 @@ ActionTrim()
 		local procs="${NUM_PROCS:-$(nproc || echo 1)}"
 		if [[ "$procs" -gt 1 ]]; then
 			Info "trimming sharp ($procs procs) ..."
-			ls pieces-exported-thresh/*.png | xargs -n1 -P"$procs" "$SCRIPT_PATH" --trim-piece-sharp
+			ls pieces-exported-thresh/*.png | xargs -n1 -P"$procs" "$SCRIPT_PATH" inner-trim
 		else
 			Info "trimming sharp..."
 
@@ -165,21 +135,6 @@ ActionTrim()
 			done
 		fi
 	fi
-
-	# mkdir -p pieces-exported-trimmed
-	# [[ "$make_sharp" -eq 0 ]] || mkdir -p pieces-exported-trimmed-sharp
-
-	# local x
-	# for x in pieces-exported-thresh/*.png; do
-	# 	Info "magick: $x"
-	# 	local fn="$(basename "$x")"
-
-	# 	$MAGICK "$x" -trim "pieces-exported-trimmed/$fn"
-
-	# 	if [[ "$make_sharp" -ne 0 ]]; then
-	# 		$MAGICK "$x" -crop "$($MAGICK "$x" -alpha extract -threshold 30% -format "%@" info:)" +repage "pieces-exported-trimmed-sharp/$fn"
-	# 	fi
-	# done
 }
 
 ActionRename()
@@ -221,7 +176,6 @@ ActionRename()
 
 		printf ":: %-23s -> %s\n" "$src" "$dst"
 		cp "$src" "$dst"
-		# $MAGICK "$dst" -fx "a > 0 && a < 1 ? magenta : u" "pieces-exported-hl/$pn.$ext"
 		[[ "$make_sharp" -eq 0 ]] || cp "pieces-exported-trimmed-sharp/${images[i]}" "pieces-exported-trimmed-sharp-renamed/$pn.$ext"
 
 		((i=i+1))
@@ -234,45 +188,64 @@ ActionRename()
 
 	Info "highlighting edges"
 	cp -r pieces-exported pieces-exported-hl
-	$MAGICK mogrify -fx "a > 0 && a < 1 ? magenta : u" pieces-exported-hl/*.png
+	RunMagick mogrify -fx "a > 0 && a < 1 ? magenta : u" pieces-exported-hl/*.png
 }
 
-ME="$(basename "$BASH_SOURCE")"
-SCRIPT_PATH="$(readlink -f "$BASH_SOURCE")"
-
-RESET=0
-[[ "$#" -eq 0 || "$1" != "--reset" ]] || { shift; RESET=1; }
-
-MODEL=bria-rmbg
-[[ "$#" -eq 0 || "$1" != "--u2net" ]] || { shift; MODEL=u2net; }
-[[ "$#" -eq 0 || "$1" != "--birefnet" ]] || { shift; MODEL=birefnet-general; }
-
-[[ "$#" -ge 2 && "$1" =~ ^--(rembg(-seq)?|thresh|trim(-piece-sharp)?|rename|all)$ && ("$RESET" -eq 0 || "$1" != --rembg*) && ("$MODEL" == bria-rmbg || "$1" == --rembg*) ]] || \
-	{ Synopsis; Die "invalid/missing arguments"; }
-ACTION="${1:2}"
-shift
-
-if [[ "$ACTION" == rembg* ]]; then
-	which rembg > /dev/null
-else
-	which magick &> /dev/null && MAGICK=magick || MAGICK=convert
-	which $MAGICK > /dev/null || Die "magick/convert executable not found"
-fi
-
-if [[ "$ACTION" == "trim-piece-sharp" ]]; then
-	TrimPieceSharp "$1"
+if [[ $# -eq 2 && "$1" == "inner-trim" ]]; then
+	TrimPieceSharp "$2"
 	exit $?
 fi
+
+ACTION=
+MODEL=bria-rmbg
+RESET=0
+
+while [[ $# -gt 0 ]]; do
+	case "$1" in
+		all|rembg|rembg-seq|rename|thresh|trim)
+			ACTION="$1"
+			shift
+			;;
+		--model)
+			ExpectArg "$@"
+			MODEL="$2"
+			shift 2
+			;;
+		--reset)
+			RESET=1
+			shift
+			;;
+		-*)
+			ProcessCommonArgs "$@" && { shift; break; } || shift
+			;;
+		*)
+			break
+			;;
+	esac
+done
+
+[[ -n "$ACTION" ]] || Die -h "no action provided"
+[[ $# -gt 0 ]] || Die -h "no directories provided"
+
+[[ "$ACTION" != rembg* ]] || which rembg > /dev/null
 
 for DIR in "$@"; do
 	Info "applying '$ACTION' to '$DIR'"
 	pushd "$DIR" > /dev/null
 
 	case "$ACTION" in
-		rembg*) ActionRembg;;
-		thresh) ActionThresh;;
-		trim)   ActionTrim;;
-		rename) ActionRename;;
+		rembg*)
+			ActionRembg
+			;;
+		thresh)
+			ActionThresh
+			;;
+		trim)
+			ActionTrim
+			;;
+		rename)
+			ActionRename
+			;;
 		all)
 			ActionThresh
 			ActionTrim

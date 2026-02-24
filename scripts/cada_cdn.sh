@@ -1,36 +1,44 @@
 #! /bin/bash
 
-set -eu
+#%
+#% usage: $ME [--dry] sync|ls|lsl|lsd|lsf [<dir>]
+#%
 
-Synopsis()
-{
-	echo -e "usage: $ME [--dry] sync|ls|lsl|lsd|lsf [<dir>]\n" >&2
-}
+source "$(dirname "$BASH_SOURCE")/common.sh" || exit 1
 
-Die()
-{
-	echo "$ME: $*" >&2
-	exit 1
-}
-
-ME="$(basename "$BASH_SOURCE")"
-
+COMMAND=
 DRY=
-[[ "$#" -eq 0 || "$1" != "--dry" ]] || { shift; DRY="--dry-run"; }
 
-[[ "$#" -ge 1 && "$#" -le 2 && "$1" =~ ^(sync|ls[ldf]?)$ ]] || { Synopsis; Die "invalid/missing arguments"; }
+while [[ $# -gt 0 ]]; do
+	case "$1" in
+		sync|ls|lsl|lsd|lsf)
+			ExpectArgsAtMost 1 "$@"
+			COMMAND="$1"
+			DIR="${2-}"
+			shift
+			break
+			;;
+		--dry)
+			DRY="--dry-run"
+			shift
+			;;
+		*)
+			ProcessCommonArgs "$@" && { shift; break; } || shift
+			;;
+	esac
+done
 
-cd "$(dirname "$(readlink -f "$BASH_SOURCE")")/../"
+[[ -n "$COMMAND" ]] || Die -h "no command provided"
 
-DIR="${2-}"
+cd "$(dirname "$SCRIPT_PATH")/../"
 
-case "$1" in
+case "$COMMAND" in
 	sync)
-		[[ -z "$DIR" || "$DIR" == sets/* ]] || Die "directory '$DIR' must start with 'sets/'"
+		[[ -z "$DIR" || "$DIR" == sets/* ]] || Die "if supplied, directory must start with 'sets/', but given '$DIR'"
 		[[ -z "$DIR" || -d "$DIR" ]] || Die "local directory '$DIR' does not exist"
 		rclone sync -v {,r2:/cada-cdn/}${DIR:-sets} --include "*/" --include "pieces-exported/*" --include "pieces-extracted/*" --include "bom/*" $DRY
 		;;
 	ls*)
-		rclone $1 "r2:/cada-cdn/$DIR"
+		rclone $COMMAND "r2:/cada-cdn/$DIR"
 		;;
 esac

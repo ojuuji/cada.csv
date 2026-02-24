@@ -1,12 +1,28 @@
 #! /bin/bash
 
-set -eu
+#%
+#% usage: $ME go
+#%
 
-ME="$(basename "$BASH_SOURCE")"
+source "$(dirname "$BASH_SOURCE")/common.sh" || exit 1
 
-[[ "$#" -eq 1 && "$1" == "go" ]] || { echo "usage: $ME go" >&2; exit 1; }
+GO=0
 
-cd "$(dirname "$(readlink -f "$BASH_SOURCE")")/../sets"
+while [[ $# -gt 0 ]]; do
+	case "$1" in
+		go)
+			GO=1
+			shift
+			;;
+		*)
+			ProcessCommonArgs "$@" && { shift; break; } || shift
+			;;
+	esac
+done
+
+[[ "$GO" -ne 0 ]] || Die -h "missing argument"
+
+cd "$(dirname "$SCRIPT_PATH")/../sets"
 
 echo ":: invalid SKU:"
 
@@ -61,4 +77,4 @@ for ini in C*/*/info.ini; do
 	done < <(grep -Po '\.pdf=\K.+' "$ini")
 done
 
-echo "::done"
+echo ":: done"

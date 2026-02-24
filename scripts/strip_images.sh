@@ -1,17 +1,10 @@
 #! /bin/bash
 
-set -eu
+#%
+#% usage: $ME <dir>...
+#%
 
-Synopsis()
-{
-	echo -e "usage: $ME <dir>...\n" >&2
-}
-
-Die()
-{
-	echo -e "$ME: $*" >&2
-	exit 1
-}
+source "$(dirname "$BASH_SOURCE")/common.sh" || exit 1
 
 Strip()
 {
@@ -27,9 +20,18 @@ Strip()
 	echo "100%"
 }
 
-ME="$(basename "$BASH_SOURCE")"
+while [[ $# -gt 0 ]]; do
+	case "$1" in
+		-*)
+			ProcessCommonArgs "$@" && { shift; break; } || shift
+			;;
+		*)
+			break
+			;;
+	esac
+done
 
-[[ "$#" -ge 1 ]] || { Synopsis; Die "no directories provided"; }
+[[ $# -gt 0 ]] || Die -h "no directories provided"
 
 which exiftool > /dev/null
 
@@ -42,7 +44,7 @@ if [[ "$NUM_PROCS" -gt 1 ]]; then
 fi
 
 for DIR in "$@"; do
-	echo ":: processing $DIR"
+	Info "processing $DIR"
 	pushd "$DIR" > /dev/null
 
 	Strip
@@ -50,4 +52,4 @@ for DIR in "$@"; do
 	popd > /dev/null
 done
 
-echo ":: done"
+Info "done"

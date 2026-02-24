@@ -1,17 +1,10 @@
 #! /bin/bash
 
-set -eu
+#%
+#% usage: $ME [--reset] <dir>...
+#%
 
-Synopsis()
-{
-	echo -e "usage: $ME [--reset] <dir>...\n" >&2
-}
-
-Die()
-{
-	echo "$ME: $*" >&2
-	exit 1
-}
+source "$(dirname "$BASH_SOURCE")/common.sh" || exit 1
 
 Sort()
 {
@@ -42,12 +35,24 @@ Sort()
 	echo OK
 }
 
-ME="$(basename "$BASH_SOURCE")"
-
 RESET=0
-[[ "$#" -eq 0 || "$1" != "--reset" ]] || { shift; RESET=1; }
 
-[[ "$#" -ge 1 ]] || { Synopsis; Die "invalid/missing arguments"; }
+while [[ $# -gt 0 ]]; do
+	case "$1" in
+		--reset)
+			RESET=1
+			shift
+			;;
+		-*)
+			ProcessCommonArgs "$@" && { shift; break; } || shift
+			;;
+		*)
+			break
+			;;
+	esac
+done
+
+[[ $# -gt 0 ]] || Die -h "no directories provided"
 
 for DIR in "$@"; do
 	pushd "$DIR" > /dev/null

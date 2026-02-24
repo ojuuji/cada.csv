@@ -1,29 +1,10 @@
 #! /bin/bash
 
-set -eu
+#%
+#% usage: $ME [-v|--verbose] [-r|--reverse] <dir>...
+#%
 
-Synopsis()
-{
-	echo -e "usage: $ME [-v|--verbose] [-r|--reverse] <dir>...\n" >&2
-}
-
-Info()
-{
-	[[ "$1" != "-v" || "$VERBOSE" -ne 0 ]] || return 0
-	[[ "$1" != "-v" ]] || shift
-	echo ":: $*" >&2
-}
-
-Warn()
-{
-	echo "warning: $*" >&2
-}
-
-Die()
-{
-	echo "$ME: $*" >&2
-	exit 1
-}
+source "$(dirname "$BASH_SOURCE")/common.sh" || exit 1
 
 ReadInput()
 {
@@ -41,7 +22,7 @@ VerifyPieceNum()
 			'JX4045[LR]\d{4}'           # JX4045L0019, JX4045R0020, extension to standard format
 			'J[TV]\d{4}'                # JT8001, JV8026, electronics have color omitted in newer instructions
 			'\d{3}RJ[ABCDEFHGJKMTQVX]\d{8}' # 202RJF30520001, extended format, FYI standard is extended with 201R omitted
-			'2050J[FHV]\d{8}'           # 2050JV80580001, maybe similar to the previous one
+			'2050J[FHMV]\d{8}'          # 2050JV80580001, maybe similar to the previous one
 			'2050JF\d{4}\.\d{2}'        # 2050JF9050.01, old style for the previous one
 			'204RC\d{9}'                # 204RC660260001, 204RC550270006, combined pieces
 			'(JJ60190002\.04|JX40330013.05)' # standard format with extra, seen in C61042/1, C61043/1
@@ -122,7 +103,8 @@ Convert()
 	[[ -z "$quantity" ]] || Die "file does not end with piece num"
 	[[ "$has_dupes" -eq 0 ]] || Die "file has duplicates"
 
-	sed -i "/^total_bom=/d; \$a total_bom=$pieces" info.ini
+	sed -i -n "/^total_bom=/!p; \$a total_bom=$pieces" info.ini
+	SafeSort info.ini
 
 	Info "pieces: $pieces"
 }
@@ -142,30 +124,18 @@ Reverse()
 	done < "$file" > inventory.txt
 }
 
-ME="$(basename "$BASH_SOURCE")"
-
 export LC_ALL="C.UTF-8"
 
-VERBOSE=0
 REVERSE=0
 
 while [[ $# -gt 0 ]]; do
 	case "$1" in
-		-v|--verbose)
-			VERBOSE=1
-			shift
-			;;
-		-h|-help|--help)
-			Synopsis
-			exit 0
-			;;
 		-r|--reverse)
 			REVERSE=1
 			shift
 			;;
 		-*)
-			Synopsis
-			Die "invalid argument: $1"
+			ProcessCommonArgs "$@" && { shift; break; } || shift
 			;;
 		*)
 			break
@@ -173,7 +143,7 @@ while [[ $# -gt 0 ]]; do
 	esac
 done
 
-[[ $# -gt 0 ]] || { Synopsis; Die "no directories provided"; }
+[[ $# -gt 0 ]] || Die -h "no directories provided"
 
 for DIR in "$@"; do
 	pushd "$DIR" > /dev/null

@@ -1,15 +1,39 @@
 #! /bin/bash
 
-set -eu
+#%
+#% usage: $ME [--reindex] [--count <N> (=5)] list
+#%
 
-ME="$(basename "$BASH_SOURCE")"
+source "$(dirname "$BASH_SOURCE")/common.sh" || exit 1
 
-reindex=0
-[[ "$#" -eq 0 || "$1" != "--reindex" ]] || { shift; reindex=1; }
+COUNT=5
+LIST=1
+REINDEX=0
 
-[[ "$#" -ge 1 && "$#" -le 2 && "$1" == "list" ]] || { echo "usage: $ME [--reindex] list [<count(=5)>]" >&2; exit 1; }
+while [[ $# -gt 0 ]]; do
+	case "$1" in
+		list)
+			LIST=1
+			shift
+			;;
+		--count)
+			ExpectArg "$@"
+			COUNT="$2"
+			shift 2
+			;;
+		--reindex)
+			REINDEX=1
+			shift
+			;;
+		*)
+			ProcessCommonArgs "$@" && { shift; break; } || shift
+			;;
+	esac
+done
 
-cd "$(dirname "$(readlink -f "$BASH_SOURCE")")/../sets"
+[[ "$LIST" -ne 0 ]] || Die -h "missing argument"
+
+cd "$(dirname "$SCRIPT_PATH")/../sets"
 
 key=pieces_extracted_avg_size
 
@@ -19,7 +43,7 @@ for ini in C*/*/info.ini; do
 	dir="$(dirname "$ini")/pieces-extracted-merged"
 	[[ -d "$dir" ]] || continue
 
-	if [[ "$reindex" -eq 1 ]] || ! grep -q "^$key=" "$ini"; then
+	if [[ "$REINDEX" -eq 1 ]] || ! grep -q "^$key=" "$ini"; then
 		printf ":: calculating avg. size for %-40s ..." "$dir" >&2
 
 		total_w=0
@@ -36,11 +60,12 @@ for ini in C*/*/info.ini; do
 		((total_h/=count))
 		printf " %3dx%-3d\n" "$total_w" "$total_h" >&2
 
-		sed -i "/^$key=/d; \$a $key=${total_w}x${total_h}" "$ini"
+		sed -i -n "/^$key=/!p; \$a $key=${total_w}x${total_h}" "$ini"
+		SafeSort "$ini"
 	fi
 
 	if ! grep -qFx pieces_extracted=1 "$ini"; then
 		size="$(grep -Pox "$key=\K\d+x\d+" "$ini")"
 		printf " %3sx%-3s %s\n" "${size%x*}" "${size#*x}" "$(dirname "$dir")"
 	fi
-done | sort -nr | head -"${2:-5}"
+done | sort -nr | head -"$COUNT"

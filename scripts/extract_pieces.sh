@@ -1,30 +1,17 @@
 #! /bin/bash
 
-set -eu
+#%
+#% usage: $ME [--reset] extract|merge|trim <dir>...
+#%
 
-Synopsis()
-{
-	echo -e "usage: $ME [--reset] --extract|--merge|--trim <dir>...\n" >&2
-}
-
-Die()
-{
-	echo -e "$ME: $*" >&2
-	exit 1
-}
-
-Info()
-{
-	echo ":: $*" >&2
-}
+source "$(dirname "$BASH_SOURCE")/common.sh" || exit 1
 
 Trim()
 {
 	local pct="$1"
 	local src="$2"
 	local dst="$3"
-	# $MAGICK "$src" -crop "$($MAGICK "$src" -alpha extract -threshold "$pct" -format "%@" info:)" +repage "$dst"
-	$MAGICK "$src" \( +clone -alpha extract -threshold "$pct" -set option:crop "%@" +delete \) -crop "%[crop]" +repage "$dst"
+	RunMagick "$src" \( +clone -alpha extract -threshold "$pct" -set option:crop "%@" +delete \) -crop "%[crop]" +repage "$dst"
 }
 
 TrimPiece()
@@ -102,11 +89,9 @@ ActionMerge()
 			extra=(-resize "$(identify -format '%wx%h!' "$orig_dir/$file")")
 		fi
 
-		$MAGICK "$orig_dir/$file" "$orig_dir/$mask" "${extra[@]}" -alpha off -compose CopyOpacity -composite "pieces-extracted-merged/${file%.*}.png"
+		RunMagick "$orig_dir/$file" "$orig_dir/$mask" "${extra[@]}" -alpha off -compose CopyOpacity -composite "pieces-extracted-merged/${file%.*}.png"
 		echo OK
 	done < <(ls "$orig_dir/" | xargs -n2)
-
-	chmod a-w "pieces-extracted-merged"/*
 }
 
 ActionTrim()
@@ -128,7 +113,7 @@ ActionTrim()
 	local procs="${NUM_PROCS:-$(nproc || echo 1)}"
 	if [[ "$procs" -gt 1 ]]; then
 		echo "trimming ($procs procs) ..."
-		ls $dir/*.png | xargs -n1 -P"$procs" "$SCRIPT_PATH" --trim-piece
+		ls $dir/*.png | xargs -n1 -P"$procs" "$SCRIPT_PATH" inner-trim
 	else
 		echo trimming...
 
@@ -139,23 +124,37 @@ ActionTrim()
 	fi
 }
 
-ME="$(basename "$BASH_SOURCE")"
-SCRIPT_PATH="$(readlink -f "$BASH_SOURCE")"
-
-RESET=0
-[[ "$#" -eq 0 || "$1" != "--reset" ]] || { shift; RESET=1; }
-
-[[ "$#" -ge 2 && "$1" =~ ^--(extract|merge|trim(-piece)?)$ ]] || { Synopsis; Die "invalid/missing arguments"; }
-ACTION="${1:2}"
-shift
-
-[[ "$ACTION" == extract ]] || { which magick &> /dev/null && MAGICK=magick || MAGICK=convert; which $MAGICK > /dev/null || Die "magick/convert executable not found"; }
-[[ "$ACTION" != extract ]] || which pdfimages > /dev/null
-
-if [[ "$ACTION" == "trim-piece" ]]; then
-	TrimPiece "$1"
+if [[ $# -eq 2 && "$1" == "inner-trim" ]]; then
+	TrimPiece "$2"
 	exit $?
 fi
+
+ACTION=
+RESET=0
+
+while [[ $# -gt 0 ]]; do
+	case "$1" in
+		extract|merge|trim)
+			ACTION="$1"
+			shift
+			;;
+		--reset)
+			RESET=1
+			shift
+			;;
+		-*)
+			ProcessCommonArgs "$@" && { shift; break; } || shift
+			;;
+		*)
+			break
+			;;
+	esac
+done
+
+[[ -n "$ACTION" ]] || Die -h "no action provided"
+[[ $# -gt 0 ]] || Die -h "no directories provided"
+
+[[ "$ACTION" != extract ]] || which pdfimages > /dev/null
 
 for DIR in "$@"; do
 	printf ":: %-10s " "$DIR"

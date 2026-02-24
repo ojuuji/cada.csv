@@ -1,49 +1,19 @@
 #! /bin/bash
 
+#%
+#% usage: $ME <command>
+#%
+#% where <command> is one of:
+#%   db [--reset] <out.db>    :: [re]create local db
+#%   parts <in.db> <out.csv>  :: generate parts csv
+#%
+
+source "$(dirname "$BASH_SOURCE")/common.sh" || exit 1
+
 set -u
-
-Synopsis()
-{
-	cat <<-EOF >&2
-
-		usage: $ME <command>
-
-		where <command> is one of:
-		  db [--reset] <out.db>    :: [re]create local db
-		  parts <in.db> <out.csv>  :: generate parts.csv
-
-	EOF
-}
-
-Die()
-{
-	echo "$ME: $*" >&2
-	exit 1
-}
-
-Info()
-{
-	echo ":: $*" >&2
-}
-
-RunMagick()
-{
-	if [[ -z "$MAGICK" ]]; then
-		if which magick &> /dev/null; then
-			MAGICK=magick
-		elif which convert &> /dev/null; then
-			MAGICK=convert
-		else
-			Die "magick/convert executable not found"
-		fi
-	fi
-
-	$MAGICK "$@"
-}
 
 InnerIndex()
 {
-	[[ $# -eq 1 ]] || Die "expected one arg but got $# args"
 	[[ -d "$1" ]]  || Die "directory '$1' does not exist (pwd: $(pwd))"
 	[[ "$1" =~ ^sets/C[0-9]+/X?[0-9]+$ ]] || Die "unexpected directory format: '$1'"
 
@@ -73,7 +43,6 @@ InnerIndex()
 BuildImgIndex()
 {
 	local reset="$1"
-	local script_path="$2"
 
 	if [[ -d tmp/index && "$reset" -eq 0 ]]; then
 		Info "skipped img index rebuild"
@@ -83,7 +52,8 @@ BuildImgIndex()
 		[[ "$reset" -eq 0 ]] || rm -rf tmp/index || Die "failed to remove tmp/index directory"
 		mkdir -p tmp/index || Die "failed to create tmp/index directory"
 
-		find sets -mindepth 2 -maxdepth 2 -type d -not -path '*+*' | xargs -n1 -P"$(nproc || echo 1)" "$script_path" inner-index || Die "failed to rebuild img index"
+		local procs="$(nproc || echo 1)"
+		find sets -mindepth 2 -maxdepth 2 -type d -not -path '*+*' | xargs -n1 -P"$procs" "$SCRIPT_PATH" inner-index || Die "failed to rebuild img index"
 	fi
 }
 
@@ -129,12 +99,8 @@ BuildDb()
 				reset=1
 				shift
 				;;
-			--)
-				shift
-				break
-				;;
 			-*)
-				Die "invalid argument '$1' for '$COMMAND' command"
+				ProcessCommonArgs "$@" && { shift; break; } || shift
 				;;
 			*)
 				break
@@ -152,11 +118,10 @@ BuildDb()
 		return
 	fi
 
-	local script_path="$(readlink -f "$BASH_SOURCE")"
-	local work_dir="$(dirname "$script_path")/../"
+	local work_dir="$(dirname "$SCRIPT_PATH")/../"
 	pushd "$work_dir" > /dev/null || Die "failed to cd to work dir"
 
-	BuildImgIndex "$reset" "$script_path"
+	BuildImgIndex "$reset"
 	GenerateDb "$reset"
 
 	popd > /dev/null || Die "failed to popd"
@@ -167,26 +132,30 @@ BuildDb()
 	Info "done"
 }
 
-ME="$(basename "$BASH_SOURCE")"
-MAGICK=
-
-if [[ "$#" -eq 0 ]]; then
-	Synopsis
-	Die "no command provided"
+if [[ $# -eq 2 && "$1" == "inner-index" ]]; then
+	InnerIndex "$2"
+	exit $?
 fi
 
-COMMAND="$1"
-shift
+COMMAND=
+
+while [[ $# -gt 0 ]]; do
+	case "$1" in
+		db)
+			COMMAND="$1"
+			shift
+			break
+			;;
+		*)
+			ProcessCommonArgs "$@" && { shift; break; } || shift
+			;;
+	esac
+done
+
+[[ -n "$COMMAND" ]] || Die -h "no command provided"
 
 case "$COMMAND" in
 	db)
 		BuildDb "$@"
-		;;
-	inner-index)
-		InnerIndex "$@"
-		;;
-	*)
-		Synopsis
-		Die "invalid command: '$COMMAND'"
 		;;
 esac
