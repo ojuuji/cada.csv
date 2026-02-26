@@ -9,7 +9,7 @@ Synopsis()
 
 Info()
 {
-	[[ "$1" != "-v" || "$VERBOSE" -ne 0 ]] || return 0
+	[[ "$1" != "-v" || -n "$VERBOSE" ]] || return 0
 	[[ "$1" != "-v" ]] || shift
 	echo ":: $*" >&2
 }
@@ -26,17 +26,33 @@ Die()
 	exit 1
 }
 
-ExpectArg()
+Pluralize()
 {
-	[[ $# -gt 1 ]] || Die "expected argument after '$1' but none given"
+	local s=
+	[[ "$1" -ne 1 ]] && s=s
+	echo "$1 $2$s"
 }
 
-ExpectArgsAtMost()
+ExpectArgs()
 {
-	local count="$1"
-	local command="$2"
-	shift 2
-	[[ $# -le "$count" ]] || Die "command '$command' expects not more than $count arg(s) but $# args were given"
+	local min="$1" max="$2" command="$3"
+	shift 3
+
+	local exactly=
+	[[ "$min" -eq "$max" ]] && exactly=exactly
+
+	if [[ "$min" -eq 0 && "$min" -eq "$max" && $# -gt 0 ]]; then
+		Die -h "expected no args after '$command' but $# given: $@"
+
+	elif [[ "$min" -gt 0 && $# -eq 0 ]]; then
+		Die -h "expected arg after '$command' but none given"
+
+	elif [[ "$min" -gt $# ]]; then
+		Die -h "expected ${exactly:-at least} $(Pluralize $min arg) after '$command' but $# given: $@"
+
+	elif [[ "$max" -gt 0 && "$max" -lt $# ]]; then
+		Die -h "expected ${exactly:-at most} $(Pluralize $max arg) after '$command' but $# given: $@"
+	fi
 }
 
 ProcessCommonArgs()
@@ -47,7 +63,7 @@ ProcessCommonArgs()
 			exit 0
 			;;
 		-v|--verbose)
-			VERBOSE=1
+			VERBOSE=-v
 			return 1
 			;;
 		--)
@@ -86,7 +102,7 @@ SafeSort()
 
 ME="$(basename "${BASH_SOURCE[${#BASH_SOURCE[@]}-1]}")"
 SCRIPT_PATH="$(readlink -f "${BASH_SOURCE[${#BASH_SOURCE[@]}-1]}")"
-VERBOSE=0
+VERBOSE=
 MAGICK=
 
 [[ $# -gt 0 ]] || Die -h "no arguments provided"

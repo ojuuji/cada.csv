@@ -17,7 +17,7 @@ while [[ $# -gt 0 ]]; do
 			shift
 			;;
 		--count)
-			ExpectArg "$@"
+			ExpectArgs 1 0 "$@"
 			COUNT="$2"
 			shift 2
 			;;

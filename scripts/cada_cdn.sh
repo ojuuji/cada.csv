@@ -12,7 +12,7 @@ DRY=
 while [[ $# -gt 0 ]]; do
 	case "$1" in
 		sync|ls|lsl|lsd|lsf)
-			ExpectArgsAtMost 1 "$@"
+			ExpectArgs 0 1 "$@"
 			COMMAND="$1"
 			DIR="${2-}"
 			shift

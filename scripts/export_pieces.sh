@@ -207,7 +207,7 @@ while [[ $# -gt 0 ]]; do
 			shift
 			;;
 		--model)
-			ExpectArg "$@"
+			ExpectArgs 1 0 "$@"
 			MODEL="$2"
 			shift 2
 			;;

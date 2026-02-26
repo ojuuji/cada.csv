@@ -1,16 +1,15 @@
 #! /bin/bash
 
 #%
-#% usage: $ME <command>
+#% usage: $ME [-v|--verbose] [-r|--reset] <command>
 #%
 #% where <command> is one of:
-#%   db [--reset]     :: [re]create index db
-#%   parts <out.csv>  :: generate parts csv out of index db
+#%   db                     :: [re]create index db
+#%   pieces <out.csv>       :: generate pieces csv out of index db
+#%   piece-images <outdir>  :: collect piece images
 #%
 
 source "$(dirname "$BASH_SOURCE")/common.sh" || exit 1
-
-set -u
 
 InnerIndex()
 {
@@ -19,7 +18,7 @@ InnerIndex()
 
 	local dir="$1"
 	local out_dir="tmp/index/$dir"
-	mkdir -p "$out_dir" || Die "failed to create directory '$out_dir'"
+	mkdir -p "$out_dir"
 
 	local ver_num="${dir##*/}"
 	local set_num="${dir:5:$((${#dir}-${#ver_num}-6))}"
@@ -27,14 +26,12 @@ InnerIndex()
 	local name failure= status=skipped
 	for name in bom pieces-exported pieces-extracted; do
 		if [[ -d "$dir/$name" ]]; then
-			RunMagick identify -format "$set_num,$ver_num,%f,%w,%h\n" "$dir/$name/*.{jp?,png}" > "$out_dir/$name.csv"
-			[[ $? -ne 0 ]] && failure=error || status=OK
+			RunMagick identify -format "$set_num,$ver_num,%f,%w,%h\n" "$dir/$name/*.{jp?,png}" > "$out_dir/$name.csv" && status=OK || failure=error
 		fi
 	done
 
 	if [[ -f "$dir/inventory.csv" ]]; then
-		sed -s "s/^/$set_num,$ver_num,/" "$dir/inventory.csv" > "$out_dir/inventory.csv"
-		[[ $? -ne 0 ]] && failure=error || status=OK
+		sed -s "s/^/$set_num,$ver_num,/" "$dir/inventory.csv" > "$out_dir/inventory.csv" && status=OK || failure=error
 	fi
 
 	Info "$(printf "%-14s" "$dir") ...${failure:-$status}"
@@ -42,33 +39,34 @@ InnerIndex()
 
 BuildImgIndex()
 {
-	local reset="$1"
+	Info "building img index ..."
 
-	if [[ -d tmp/index && "$reset" -eq 0 ]]; then
-		Info "skipped img index rebuild"
-	else
-		Info "rebuilding img index ..."
-
-		[[ "$reset" -eq 0 ]] || rm -rf tmp/index || Die "failed to remove tmp/index directory"
-		mkdir -p tmp/index || Die "failed to create tmp/index directory"
-
-		local procs="$(nproc || echo 1)"
-		find sets -mindepth 2 -maxdepth 2 -type d -not -path '*+*' | xargs -n1 -P"$procs" "$SCRIPT_PATH" inner-index || Die "failed to rebuild img index"
+	if [[ -d tmp/index ]]; then
+		if [[ "$RESET" -eq 0 ]]; then
+			Info "skipped building img index (already exists)"
+			return
+		fi
+		rm $VERBOSE -rf tmp/index
 	fi
+
+	mkdir $VERBOSE tmp/index
+
+	local procs="$(nproc || echo 1)"
+	find sets -mindepth 2 -maxdepth 2 -type d -not -path '*+*' | xargs -n1 -P"$procs" "$SCRIPT_PATH" inner-index || Die "failed to build img index"
 }
 
-GenerateDb()
+BuildDb()
 {
-	if [[ -d sets/index.db && "$reset" -eq 0 ]]; then
-		Info "skipped generating index db (already exists)"
+	Info "building index db ..."
+
+	if [[ -f sets/index.db && "$RESET" -eq 0 ]]; then
+		Info "skipped building index db (already exists)"
 		return
 	fi
 
-	Info "generating index db ..."
-
 	local img_table="set_num TEXT, version TEXT, img TEXT, width INTEGER, height INTEGER"
 
-	sqlite3 sets/index.db <<SQL || Die "failed to generate index db"
+	sqlite3 sets/index.db <<SQL || Die "failed to build index db"
 .mode csv
 
 DROP TABLE IF EXISTS inventories;
@@ -90,27 +88,59 @@ $(printf ".import %s pieces_extracted\n" $(find tmp/index -name pieces-extracted
 SQL
 }
 
-BuildDb()
+CreateDb()
 {
-	local reset=0
-	while [[ $# -gt 0 ]]; do
-		case "$1" in
-			--reset)
-				reset=1
-				shift
-				;;
-			*)
-				ProcessCommonArgs "$@" && { shift; break; } || shift
-				;;
-		esac
-	done
+	ExpectArgs 0 0 "$COMMAND" "$@"
 
 	cd "$(dirname "$SCRIPT_PATH")/../"
 
-	BuildImgIndex "$reset"
-	GenerateDb "$reset"
+	BuildImgIndex
+	BuildDb
 
 	Info "done"
+}
+
+PieceImages()
+{
+	Info "collecting piece images ..."
+
+	ExpectArgs 1 1 "$COMMAND" "$@"
+
+	local db="$(dirname "$SCRIPT_PATH")/../sets/index.db"
+	[[ -f "$db" ]] || Die "index db does not exist; run '$ME db' first"
+
+	if [[ -d "$1" ]]; then
+		if [[ "$RESET" -eq 0 ]]; then
+			Info "skipped collecting piece images (output directory already exists)"
+			return
+		fi
+		rm $VERBOSE -rf "$1"
+	fi
+
+	local dir
+	dir="$(readlink -f "$1")"
+	mkdir $VERBOSE -p "$dir"
+
+	cd "$(dirname "$SCRIPT_PATH")/../"
+
+	cat <<SQL | sqlite3 "$db" | tr -d '\r' | xargs cp $VERBOSE -t "$dir"
+select 'sets/' || set_num || '/' || version || '/' || type || '/' || img
+  from (
+        select *
+             , width * height weight
+             , 'pieces-extracted' type
+          from pieces_extracted
+         union all
+        select *
+            -- consider 25%+ larger w and h on avg, (1/1.25)^2=0.64
+             , width * height * 0.64 weight
+             , 'pieces-exported' type
+          from pieces_exported
+       )
+ group by img
+having max(weight)
+ order by img
+SQL
 }
 
 if [[ $# -eq 2 && "$1" == "inner-index" ]]; then
@@ -119,16 +149,21 @@ if [[ $# -eq 2 && "$1" == "inner-index" ]]; then
 fi
 
 COMMAND=
+RESET=0
 
 while [[ $# -gt 0 ]]; do
 	case "$1" in
-		db)
+		db|piece-images)
 			COMMAND="$1"
 			shift
 			break
 			;;
-		parts)
+		pieces)
 			Die "TODO"
+			;;
+		-r|--reset)
+			RESET=1
+			shift
 			;;
 		*)
 			ProcessCommonArgs "$@" && { shift; break; } || shift
@@ -140,6 +175,9 @@ done
 
 case "$COMMAND" in
 	db)
-		BuildDb "$@"
+		CreateDb "$@"
+		;;
+	piece-images)
+		PieceImages "$@"
 		;;
 esac
