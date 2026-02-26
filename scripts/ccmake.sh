@@ -5,6 +5,7 @@
 #%
 #% where <command> is one of:
 #%   db            :: build index db
+#%   inventories   :: generate inventories.csv
 #%   pieces        :: generate pieces.csv
 #%   piece-images  :: collect piece images
 #%
@@ -31,10 +32,29 @@ InnerIndex()
 	done
 
 	if [[ -f "$dir/inventory.csv" ]]; then
-		sed -s "s/^/$set_num,$ver_num,/" "$dir/inventory.csv" > "$out_dir/inventory.csv" && status=OK || failure=error
+		sed -r "s/(.+),(.+)/\2,\1/; s/^/$set_num,$ver_num,/" "$dir/inventory.csv" > "$out_dir/inventory.csv" && status=OK || failure=error
 	fi
 
 	Info "$(printf "%-14s" "$dir") ...${failure:-$status}"
+}
+
+Prelude()
+{
+	local what="$1"
+	local where="$2"
+
+	Info "$what ..."
+
+	[[ -f build/index.db ]] || Die "index db does not exist; run '$ME db' first"
+
+	if [[ -e "$where" ]]; then
+		if [[ "$RESET" -eq 0 ]]; then
+			Info "skipped $what (already exists)"
+			exit 0
+		fi
+
+		rm $VERBOSE -rf "$where"
+	fi
 }
 
 BuildImgIndex()
@@ -70,7 +90,7 @@ BuildDb()
 .mode csv
 
 DROP TABLE IF EXISTS inventories;
-CREATE TABLE inventories (set_num TEXT, version TEXT, quantity INTEGER, piece_num TEXT);
+CREATE TABLE inventories (set_num TEXT, version TEXT, piece_num TEXT, quantity INTEGER);
 $(printf ".import %s inventories\n" $(find build/index -name inventory.csv))
 
 DROP TABLE IF EXISTS bom;
@@ -88,22 +108,22 @@ $(printf ".import %s pieces_extracted\n" $(find build/index -name pieces-extract
 SQL
 }
 
+Inventories()
+{
+	Prelude "generating inventories.csv" build/inventories.csv
+
+	cat <<-SQL | sqlite3 build/index.db | tr -d '\r' > build/inventories.csv
+		.mode csv
+		.header on
+		select * from inventories
+	SQL
+}
+
 Pieces()
 {
-	Info "generating pieces.csv ..."
+	Prelude "generating pieces.csv" build/pieces.csv
 
-	local db="build/index.db"
-	[[ -f "$db" ]] || Die "index db does not exist; run '$ME db' first"
-
-	local csv="build/pieces.csv"
-	if [[ -f "$csv" ]]; then
-		if [[ "$RESET" -eq 0 ]]; then
-			Info "skipped generating pieces.csv (already exists)"
-			return
-		fi
-	fi
-
-	cat <<-SQL | sqlite3 "$db" | tr -d '\r' > "$csv"
+	cat <<-SQL | sqlite3 build/index.db | tr -d '\r' > build/pieces.csv
 		.mode csv
 		.header on
 		select rtrim(img, '.png') piece_num, 'https://cdn.cada-csv.com/pieces/' || img img_url
@@ -113,23 +133,11 @@ Pieces()
 
 PieceImages()
 {
-	Info "collecting piece images ..."
+	Prelude "collecting piece images" build/piece-images
 
-	local db="build/index.db"
-	[[ -f "$db" ]] || Die "index db does not exist; run '$ME db' first"
+	mkdir $VERBOSE -p build/piece-images
 
-	local dir="build/piece-images"
-	if [[ -d "$dir" ]]; then
-		if [[ "$RESET" -eq 0 ]]; then
-			Info "skipped collecting piece images (output directory already exists)"
-			return
-		fi
-		rm $VERBOSE -rf "$dir"
-	fi
-
-	mkdir $VERBOSE -p "$dir"
-
-	cat <<-SQL | sqlite3 "$db" | tr -d '\r' | xargs cp $VERBOSE -t "$dir"
+	cat <<-SQL | sqlite3 build/index.db | tr -d '\r' | xargs cp $VERBOSE -t build/piece-images
 		select 'sets/' || set_num || '/' || version || '/' || type || '/' || img
 		$PIECES_SQL_TAIL
 	SQL
@@ -164,7 +172,7 @@ RESET=0
 
 while [[ $# -gt 0 ]]; do
 	case "$1" in
-		db|pieces|piece-images)
+		db|inventories|pieces|piece-images)
 			COMMAND="$1"
 			shift
 			break
@@ -188,6 +196,9 @@ case "$COMMAND" in
 	db)
 		BuildImgIndex
 		BuildDb
+		;;
+	inventories)
+		Inventories
 		;;
 	pieces)
 		Pieces
