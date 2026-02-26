@@ -4,9 +4,9 @@
 #% usage: $ME [-v|--verbose] [-r|--reset] <command>
 #%
 #% where <command> is one of:
-#%   db                     :: [re]create index db
-#%   pieces <out.csv>       :: generate pieces csv out of index db
-#%   piece-images <outdir>  :: collect piece images
+#%   db            :: [re]create index db
+#%   pieces        :: generate pieces csv out of index db
+#%   piece-images  :: collect piece images
 #%
 
 source "$(dirname "$BASH_SOURCE")/common.sh" || exit 1
@@ -17,7 +17,7 @@ InnerIndex()
 	[[ "$1" =~ ^sets/C[0-9]+/X?[0-9]+$ ]] || Die "unexpected directory format: '$1'"
 
 	local dir="$1"
-	local out_dir="tmp/index/$dir"
+	local out_dir="build/index/$dir"
 	mkdir -p "$out_dir"
 
 	local ver_num="${dir##*/}"
@@ -41,15 +41,15 @@ BuildImgIndex()
 {
 	Info "building img index ..."
 
-	if [[ -d tmp/index ]]; then
+	if [[ -d build/index ]]; then
 		if [[ "$RESET" -eq 0 ]]; then
 			Info "skipped building img index (already exists)"
 			return
 		fi
-		rm $VERBOSE -rf tmp/index
+		rm $VERBOSE -rf build/index
 	fi
 
-	mkdir $VERBOSE tmp/index
+	mkdir $VERBOSE build/index
 
 	local procs="$(nproc || echo 1)"
 	find sets -mindepth 2 -maxdepth 2 -type d -not -path '*+*' | xargs -n1 -P"$procs" "$SCRIPT_PATH" inner-index || Die "failed to build img index"
@@ -59,69 +59,52 @@ BuildDb()
 {
 	Info "building index db ..."
 
-	if [[ -f sets/index.db && "$RESET" -eq 0 ]]; then
+	if [[ -f build/index.db && "$RESET" -eq 0 ]]; then
 		Info "skipped building index db (already exists)"
 		return
 	fi
 
 	local img_table="set_num TEXT, version TEXT, img TEXT, width INTEGER, height INTEGER"
 
-	sqlite3 sets/index.db <<SQL || Die "failed to build index db"
+	sqlite3 build/index.db <<SQL || Die "failed to build index db"
 .mode csv
 
 DROP TABLE IF EXISTS inventories;
 CREATE TABLE inventories (set_num TEXT, version TEXT, quantity INTEGER, piece_num TEXT);
-$(printf ".import %s inventories\n" $(find tmp/index -name inventory.csv))
+$(printf ".import %s inventories\n" $(find build/index -name inventory.csv))
 
 DROP TABLE IF EXISTS bom;
 CREATE TABLE bom ($img_table);
-$(printf ".import %s bom\n" $(find tmp/index -name bom.csv))
+$(printf ".import %s bom\n" $(find build/index -name bom.csv))
 
 DROP TABLE IF EXISTS pieces_exported;
 CREATE TABLE pieces_exported ($img_table);
-$(printf ".import %s pieces_exported\n" $(find tmp/index -name pieces-exported.csv))
+$(printf ".import %s pieces_exported\n" $(find build/index -name pieces-exported.csv))
 
 DROP TABLE IF EXISTS pieces_extracted;
 CREATE TABLE pieces_extracted ($img_table);
-$(printf ".import %s pieces_extracted\n" $(find tmp/index -name pieces-extracted.csv))
+$(printf ".import %s pieces_extracted\n" $(find build/index -name pieces-extracted.csv))
 
 SQL
-}
-
-CreateDb()
-{
-	ExpectArgs 0 0 "$COMMAND" "$@"
-
-	cd "$(dirname "$SCRIPT_PATH")/../"
-
-	BuildImgIndex
-	BuildDb
-
-	Info "done"
 }
 
 PieceImages()
 {
 	Info "collecting piece images ..."
 
-	ExpectArgs 1 1 "$COMMAND" "$@"
-
-	local db="$(dirname "$SCRIPT_PATH")/../sets/index.db"
+	local db="build/index.db"
 	[[ -f "$db" ]] || Die "index db does not exist; run '$ME db' first"
 
-	if [[ -d "$1" ]]; then
+	local dir="build/piece-images"
+	if [[ -d "$dir" ]]; then
 		if [[ "$RESET" -eq 0 ]]; then
 			Info "skipped collecting piece images (output directory already exists)"
 			return
 		fi
-		rm $VERBOSE -rf "$1"
+		rm $VERBOSE -rf "$dir"
 	fi
 
-	local dir
-	dir="$(readlink -f "$1")"
 	mkdir $VERBOSE -p "$dir"
-
-	cd "$(dirname "$SCRIPT_PATH")/../"
 
 	cat <<SQL | sqlite3 "$db" | tr -d '\r' | xargs cp $VERBOSE -t "$dir"
 select 'sets/' || set_num || '/' || version || '/' || type || '/' || img
@@ -172,12 +155,18 @@ while [[ $# -gt 0 ]]; do
 done
 
 [[ -n "$COMMAND" ]] || Die -h "no command provided"
+ExpectArgs 0 0 "$COMMAND" "$@"
+
+cd "$(dirname "$SCRIPT_PATH")/../"
 
 case "$COMMAND" in
 	db)
-		CreateDb "$@"
+		BuildImgIndex
+		BuildDb
 		;;
 	piece-images)
-		PieceImages "$@"
+		PieceImages
 		;;
 esac
+
+Info "done"
