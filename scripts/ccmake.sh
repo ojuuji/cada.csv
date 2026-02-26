@@ -4,7 +4,9 @@
 #% usage: $ME [-v|--verbose] [-r|--reset] <command>
 #%
 #% where <command> is one of:
+#%   index         :: build img index
 #%   db            :: build index db
+#%   sets          :: generate sets.csv
 #%   inventories   :: generate inventories.csv
 #%   pieces        :: generate pieces.csv
 #%   piece-images  :: collect piece images
@@ -45,7 +47,7 @@ Prelude()
 
 	Info "$what ..."
 
-	[[ -f build/index.db ]] || Die "index db does not exist; run '$ME db' first"
+	[[ "${3-}" != "-db" || -f build/index.db ]] || Die "index db does not exist; run '$ME db' first"
 
 	if [[ -e "$where" ]]; then
 		if [[ "$RESET" -eq 0 ]]; then
@@ -57,17 +59,9 @@ Prelude()
 	fi
 }
 
-BuildImgIndex()
+Index()
 {
-	Info "building img index ..."
-
-	if [[ -d build/index ]]; then
-		if [[ "$RESET" -eq 0 ]]; then
-			Info "skipped building img index (already exists)"
-			return
-		fi
-		rm $VERBOSE -rf build/index
-	fi
+	Prelude "building img index" build/index
 
 	mkdir $VERBOSE build/index
 
@@ -75,19 +69,43 @@ BuildImgIndex()
 	find sets -mindepth 2 -maxdepth 2 -type d -not -path '*+*' | xargs -n1 -P"$procs" "$SCRIPT_PATH" inner-index || Die "failed to build img index"
 }
 
-BuildDb()
+Db()
 {
-	Info "building index db ..."
-
-	if [[ -f build/index.db && "$RESET" -eq 0 ]]; then
-		Info "skipped building index db (already exists)"
-		return
-	fi
+	Prelude "building index db" build/index.db
 
 	local img_table="set_num TEXT, version TEXT, img TEXT, width INTEGER, height INTEGER"
 
 	sqlite3 build/index.db <<SQL || Die "failed to build index db"
 .mode csv
+
+DROP TABLE IF EXISTS sets;
+CREATE TABLE sets (set_num TEXT, title TEXT, num_pieces INTEGER);
+
+INSERT INTO sets (set_num, title, num_pieces)
+VALUES
+$(
+	first=1
+	for dir in sets/C*; do
+		[[ "$dir" == *+* ]] && continue
+		[[ "$first" -eq 1 ]] && first=0 || echo ,
+		awk -v set_num="${dir:5}" -v q="'" < "$dir/info.ini" '
+			BEGIN {
+				title = "NULL"
+				num_pieces = "NULL"
+			}
+			/^title=/ {
+				gsub(q, q q)
+				title = q substr($0, 7) q
+			}
+			/^total_box=[0-9]+/ {
+				num_pieces = substr($0, 11)
+			}
+			END {
+				print "(" q set_num q "," title "," num_pieces ")"
+			}
+		'
+	done
+);
 
 DROP TABLE IF EXISTS inventories;
 CREATE TABLE inventories (set_num TEXT, version TEXT, piece_num TEXT, quantity INTEGER);
@@ -110,7 +128,7 @@ SQL
 
 Inventories()
 {
-	Prelude "generating inventories.csv" build/inventories.csv
+	Prelude "generating inventories.csv" build/inventories.csv -db
 
 	cat <<-SQL | sqlite3 build/index.db | tr -d '\r' > build/inventories.csv
 		.mode csv
@@ -121,7 +139,7 @@ Inventories()
 
 Pieces()
 {
-	Prelude "generating pieces.csv" build/pieces.csv
+	Prelude "generating pieces.csv" build/pieces.csv -db
 
 	cat <<-SQL | sqlite3 build/index.db | tr -d '\r' > build/pieces.csv
 		.mode csv
@@ -133,13 +151,24 @@ Pieces()
 
 PieceImages()
 {
-	Prelude "collecting piece images" build/piece-images
+	Prelude "collecting piece images" build/piece-images -db
 
 	mkdir $VERBOSE -p build/piece-images
 
 	cat <<-SQL | sqlite3 build/index.db | tr -d '\r' | xargs cp $VERBOSE -t build/piece-images
 		select 'sets/' || set_num || '/' || version || '/' || type || '/' || img
 		$PIECES_SQL_TAIL
+	SQL
+}
+
+Sets()
+{
+	Prelude "generating sets.csv" build/sets.csv -db
+
+	cat <<-SQL | sqlite3 build/index.db | tr -d '\r' > build/sets.csv
+		.mode csv
+		.header on
+		select * from sets
 	SQL
 }
 
@@ -172,7 +201,7 @@ RESET=0
 
 while [[ $# -gt 0 ]]; do
 	case "$1" in
-		db|inventories|pieces|piece-images)
+		db|index|inventories|pieces|piece-images|sets)
 			COMMAND="$1"
 			shift
 			break
@@ -194,8 +223,10 @@ cd "$(dirname "$SCRIPT_PATH")/../"
 
 case "$COMMAND" in
 	db)
-		BuildImgIndex
-		BuildDb
+		Db
+		;;
+	index)
+		Index
 		;;
 	inventories)
 		Inventories
@@ -205,6 +236,9 @@ case "$COMMAND" in
 		;;
 	piece-images)
 		PieceImages
+		;;
+	sets)
+		Sets
 		;;
 esac
 

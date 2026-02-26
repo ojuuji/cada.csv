@@ -42,16 +42,16 @@ ExpectArgs()
 	[[ "$min" -eq "$max" ]] && exactly=exactly
 
 	if [[ "$min" -eq 0 && "$min" -eq "$max" && $# -gt 0 ]]; then
-		Die -h "expected no args after '$command' but $# given: $@"
+		Die -h "expected no args after '$command' but $# given: ${@@Q}"
 
 	elif [[ "$min" -gt 0 && $# -eq 0 ]]; then
 		Die -h "expected arg after '$command' but none given"
 
 	elif [[ "$min" -gt $# ]]; then
-		Die -h "expected ${exactly:-at least} $(Pluralize $min arg) after '$command' but $# given: $@"
+		Die -h "expected ${exactly:-at least} $(Pluralize $min arg) after '$command' but $# given: ${@@Q}"
 
 	elif [[ "$max" -gt 0 && "$max" -lt $# ]]; then
-		Die -h "expected ${exactly:-at most} $(Pluralize $max arg) after '$command' but $# given: $@"
+		Die -h "expected ${exactly:-at most} $(Pluralize $max arg) after '$command' but $# given: ${@@Q}"
 	fi
 }
 
