@@ -4,8 +4,8 @@
 #% usage: $ME [-v|--verbose] [-r|--reset] <command>
 #%
 #% where <command> is one of:
-#%   db            :: [re]create index db
-#%   pieces        :: generate pieces csv out of index db
+#%   db            :: build index db
+#%   pieces        :: generate pieces.csv
 #%   piece-images  :: collect piece images
 #%
 
@@ -88,6 +88,29 @@ $(printf ".import %s pieces_extracted\n" $(find build/index -name pieces-extract
 SQL
 }
 
+Pieces()
+{
+	Info "generating pieces.csv ..."
+
+	local db="build/index.db"
+	[[ -f "$db" ]] || Die "index db does not exist; run '$ME db' first"
+
+	local csv="build/pieces.csv"
+	if [[ -f "$csv" ]]; then
+		if [[ "$RESET" -eq 0 ]]; then
+			Info "skipped generating pieces.csv (already exists)"
+			return
+		fi
+	fi
+
+	cat <<-SQL | sqlite3 "$db" | tr -d '\r' > "$csv"
+		.mode csv
+		.header on
+		select rtrim(img, '.png') piece_num, 'https://cdn.cada-csv.com/pieces/' || img img_url
+		$PIECES_SQL_TAIL
+	SQL
+}
+
 PieceImages()
 {
 	Info "collecting piece images ..."
@@ -106,8 +129,18 @@ PieceImages()
 
 	mkdir $VERBOSE -p "$dir"
 
-	cat <<SQL | sqlite3 "$db" | tr -d '\r' | xargs cp $VERBOSE -t "$dir"
-select 'sets/' || set_num || '/' || version || '/' || type || '/' || img
+	cat <<-SQL | sqlite3 "$db" | tr -d '\r' | xargs cp $VERBOSE -t "$dir"
+		select 'sets/' || set_num || '/' || version || '/' || type || '/' || img
+		$PIECES_SQL_TAIL
+	SQL
+}
+
+if [[ $# -eq 2 && "$1" == "inner-index" ]]; then
+	InnerIndex "$2"
+	exit $?
+fi
+
+PIECES_SQL_TAIL=$(cat <<SQL
   from (
         select *
              , width * height weight
@@ -124,25 +157,17 @@ select 'sets/' || set_num || '/' || version || '/' || type || '/' || img
 having max(weight)
  order by img
 SQL
-}
-
-if [[ $# -eq 2 && "$1" == "inner-index" ]]; then
-	InnerIndex "$2"
-	exit $?
-fi
+)
 
 COMMAND=
 RESET=0
 
 while [[ $# -gt 0 ]]; do
 	case "$1" in
-		db|piece-images)
+		db|pieces|piece-images)
 			COMMAND="$1"
 			shift
 			break
-			;;
-		pieces)
-			Die "TODO"
 			;;
 		-r|--reset)
 			RESET=1
@@ -163,6 +188,9 @@ case "$COMMAND" in
 	db)
 		BuildImgIndex
 		BuildDb
+		;;
+	pieces)
+		Pieces
 		;;
 	piece-images)
 		PieceImages
