@@ -20,6 +20,7 @@
 		"rclone",
 		"rembg",
 		"rmbg",
+		"rtrim",
 		"singlefile",
 		"skimage",
 		"smask",

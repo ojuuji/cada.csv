@@ -10,6 +10,7 @@
 #%   inventories   :: generate inventories.csv
 #%   pieces        :: generate pieces.csv
 #%   piece-images  :: collect piece images
+#%   jekyll-data   :: generate Jekyll _data
 #%
 
 source "$(dirname "$BASH_SOURCE")/common.sh" || exit 1
@@ -21,7 +22,7 @@ InnerIndex()
 
 	local dir="$1"
 	local out_dir="build/index/$dir"
-	mkdir -p "$out_dir"
+	mkdir "$out_dir"
 
 	local ver_num="${dir##*/}"
 	local set_num="${dir:5:$((${#dir}-${#ver_num}-6))}"
@@ -130,20 +131,14 @@ Inventories()
 {
 	Prelude "generating inventories.csv" build/inventories.csv -db
 
-	cat <<-SQL | sqlite3 build/index.db | tr -d '\r' > build/inventories.csv
-		.mode csv
-		.header on
-		select * from inventories
-	SQL
+	sqlite3 -header -csv build/index.db "select * from inventories" > build/inventories.csv
 }
 
 Pieces()
 {
 	Prelude "generating pieces.csv" build/pieces.csv -db
 
-	cat <<-SQL | sqlite3 build/index.db | tr -d '\r' > build/pieces.csv
-		.mode csv
-		.header on
+	cat <<-SQL | sqlite3 -header -csv build/index.db > build/pieces.csv
 		select rtrim(img, '.png') piece_num, 'https://cdn.cada-csv.com/pieces/' || img img_url
 		$PIECES_SQL_TAIL
 	SQL
@@ -153,7 +148,7 @@ PieceImages()
 {
 	Prelude "collecting piece images" build/piece-images -db
 
-	mkdir $VERBOSE -p build/piece-images
+	mkdir $VERBOSE build/piece-images
 
 	cat <<-SQL | sqlite3 build/index.db | tr -d '\r' | xargs cp $VERBOSE -t build/piece-images
 		select 'sets/' || set_num || '/' || version || '/' || type || '/' || img
@@ -165,11 +160,16 @@ Sets()
 {
 	Prelude "generating sets.csv" build/sets.csv -db
 
-	cat <<-SQL | sqlite3 build/index.db | tr -d '\r' > build/sets.csv
-		.mode csv
-		.header on
-		select * from sets
-	SQL
+	sqlite3 -header -csv build/index.db "select * from sets" > build/sets.csv
+}
+
+JekyllData()
+{
+	Prelude "generating Jekyll _data" site/_data -db
+
+	mkdir $VERBOSE site/_data
+
+	echo TODO
 }
 
 if [[ $# -eq 2 && "$1" == "inner-index" ]]; then
@@ -201,7 +201,8 @@ RESET=0
 
 while [[ $# -gt 0 ]]; do
 	case "$1" in
-		db|index|inventories|pieces|piece-images|sets)
+		db|index|inventories|jekyll-data|pieces|piece-images|sets)
+			[[ -z "$COMMAND" ]] || Die -h "multiple commands are not allowed: '$COMMAND' '$1'"
 			COMMAND="$1"
 			shift
 			break
@@ -221,25 +222,7 @@ ExpectArgs 0 0 "$COMMAND" "$@"
 
 cd "$(dirname "$SCRIPT_PATH")/../"
 
-case "$COMMAND" in
-	db)
-		Db
-		;;
-	index)
-		Index
-		;;
-	inventories)
-		Inventories
-		;;
-	pieces)
-		Pieces
-		;;
-	piece-images)
-		PieceImages
-		;;
-	sets)
-		Sets
-		;;
-esac
+FUNC=$(IFS=-; set $COMMAND; IFS=; echo "${*^}")  # :-)
+$FUNC
 
 Info "done"
