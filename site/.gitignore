@@ -1,0 +1,4 @@
+_data
+_site
+.jekyll-cache
+Gemfile.lock
