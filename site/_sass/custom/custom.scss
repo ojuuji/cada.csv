@@ -1,0 +1,30 @@
+code {
+  // Theme's default 0.75em is a bit too low
+  font-size: 0.9em;
+}
+
+.table-wrapper:has(table.download) {
+  box-shadow: none;
+}
+
+table.download {
+  line-height: 1;
+  border-collapse: collapse;
+
+  // 'tr:last-of-type td' need to override theme's default
+  tr:last-of-type td, td {
+    border: none;
+    border-bottom: $border $border-color;
+  }
+
+  td:first-child {
+    @extend .text-mono;
+    width: 100%;
+  }
+
+  td:not(:first-child) {
+    @extend .px-4;
+    min-width: 0;
+    font-variant: small-caps;
+  }
+}
