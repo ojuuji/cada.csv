@@ -10,7 +10,6 @@
 #%   inventories   :: generate inventories.csv
 #%   pieces        :: generate pieces.csv
 #%   piece-images  :: collect piece images
-#%   jekyll-data   :: generate Jekyll _data
 #%
 
 source "$(dirname "$BASH_SOURCE")/common.sh" || exit 1
@@ -163,15 +162,6 @@ Sets()
 	sqlite3 -header -csv build/index.db "select * from sets" > build/sets.csv
 }
 
-JekyllData()
-{
-	Prelude "generating Jekyll _data" site/_data -db
-
-	mkdir $VERBOSE site/_data
-
-	echo TODO
-}
-
 if [[ $# -eq 2 && "$1" == "inner-index" ]]; then
 	InnerIndex "$2"
 	exit $?
@@ -201,7 +191,7 @@ RESET=0
 
 while [[ $# -gt 0 ]]; do
 	case "$1" in
-		db|index|inventories|jekyll-data|pieces|piece-images|sets)
+		db|index|inventories|pieces|piece-images|sets)
 			[[ -z "$COMMAND" ]] || Die -h "multiple commands are not allowed: '$COMMAND' '$1'"
 			COMMAND="$1"
 			shift
