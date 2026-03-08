@@ -11,12 +11,11 @@ module Jekyll
         args = markup.split(" ")
         raise SyntaxError, "#{@tag_name}: invalid tag markup: #{@markup.inspect}" if args.size != 2
 
-        @set = args[0]
-        $img = args[1]
+        @img = "https://cdn.cadacsv.com/sets/#{args[0]}/bom/#{args[1]}"
       end
 
       def render(_context)
-        "https://cdn.cadacsv.com/sets/#{@set}/bom/#{$img}"
+        @img
       end
 
       Liquid::Template.register_tag("bom", self)
@@ -30,7 +29,7 @@ module Jekyll
       Liquid::Template.register_tag("ca", self)
     end
 
-    class CC < Liquid::Tag
+    class Cc < Liquid::Tag
       def render(context)
         site = context.registers[:site]
         %(<span class="text-mono fw-500">#{site.config["title"]}</span>)
@@ -48,11 +47,24 @@ module Jekyll
     end
 
     class Set < Liquid::Tag
-      def render(_context)
-        %(<a href="/sets/#{@markup}">#{@markup}</a>)
+      def render(context)
+        set_num = Liquid::Template.parse(@markup.strip).render(context)
+        unless set_num.match?(%r/^C\d{5}$/)
+          Jekyll.logger.warn "invalid set num: #{set_num.inspect}"
+        end
+        %(<a href="/sets/#{set_num}">#{set_num}</a>)
       end
 
       Liquid::Template.register_tag("set", self)
+    end
+
+    class Piece < Liquid::Tag
+      def render(context)
+        piece_num = Liquid::Template.parse(@markup.strip).render(context)
+        %(<a href="/pieces/#{piece_num}">#{piece_num}</a>)
+      end
+
+      Liquid::Template.register_tag("piece", self)
     end
   end
 end

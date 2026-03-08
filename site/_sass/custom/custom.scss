@@ -28,3 +28,7 @@ table.download {
     font-variant: small-caps;
   }
 }
+
+.table-wide-2 td:nth-child(2), .table-wide-2 th:nth-child(2) {
+  width: 100%;
+}
