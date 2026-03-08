@@ -1,15 +1,16 @@
 #! /bin/bash
 
 #%
-#% usage: $ME [-v|--verbose] [-r|--reset] <command>
+#% usage: $ME [-v|--verbose] [-r|--reset] <command>...
 #%
 #% where <command> is one of:
-#%   index         :: build img index
-#%   db            :: build index db
-#%   sets          :: generate sets.csv
-#%   inventories   :: generate inventories.csv
-#%   pieces        :: generate pieces.csv
-#%   piece-images  :: collect piece images
+#%   index            :: build img index
+#%   db               :: build index db
+#%   sets             :: generate sets.csv
+#%   inventories      :: generate inventories.csv
+#%   pieces           :: generate pieces.csv
+#%   piece-images     :: collect piece images
+#%   pieces-sql-tail  :: print SQL tail used to query pieces
 #%
 
 source "$(dirname "$BASH_SOURCE")/common.sh" || exit 1
@@ -21,7 +22,7 @@ InnerIndex()
 
 	local dir="$1"
 	local out_dir="build/index/$dir"
-	mkdir "$out_dir"
+	mkdir -p "$out_dir"
 
 	local ver_num="${dir##*/}"
 	local set_num="${dir:5:$((${#dir}-${#ver_num}-6))}"
@@ -37,7 +38,7 @@ InnerIndex()
 		sed -r "s/(.+),(.+)/\2,\1/; s/^/$set_num,$ver_num,/" "$dir/inventory.csv" > "$out_dir/inventory.csv" && status=OK || failure=error
 	fi
 
-	Info "$(printf "%-14s" "$dir") ...${failure:-$status}"
+	Info -v "$(printf "%-14s" "$dir") ...${failure:-$status}"
 }
 
 Prelude()
@@ -55,7 +56,8 @@ Prelude()
 			exit 0
 		fi
 
-		rm $VERBOSE -rf "$where"
+		rm -rf "$where"
+		Info -v "removed ${where@Q}"
 	fi
 }
 
@@ -66,7 +68,7 @@ Index()
 	mkdir $VERBOSE build/index
 
 	local procs="$(nproc || echo 1)"
-	find sets -mindepth 2 -maxdepth 2 -type d -not -path '*+*' | xargs -n1 -P"$procs" "$SCRIPT_PATH" inner-index || Die "failed to build img index"
+	find sets -mindepth 2 -maxdepth 2 -type d -not -path '*+*' | xargs -n1 -P"$procs" "$SCRIPT_PATH" inner-index $VERBOSE || Die "failed to build img index"
 }
 
 Db()
@@ -139,35 +141,25 @@ Pieces()
 
 	cat <<-SQL | sqlite3 -header -csv build/index.db > build/pieces.csv
 		select rtrim(img, '.png') piece_num, 'https://cdn.cada-csv.com/pieces/' || img img_url
-		$PIECES_SQL_TAIL
+		$(PiecesSqlTail)
 	SQL
 }
 
 PieceImages()
 {
-	Prelude "collecting piece images" build/piece-images -db
+	Prelude "collecting piece images" build/pieces -db
 
-	mkdir $VERBOSE build/piece-images
+	mkdir $VERBOSE build/pieces
 
-	cat <<-SQL | sqlite3 build/index.db | tr -d '\r' | xargs cp $VERBOSE -t build/piece-images
+	cat <<-SQL | sqlite3 build/index.db | tr -d '\r' | xargs cp $VERBOSE -t build/pieces
 		select 'sets/' || set_num || '/' || version || '/' || type || '/' || img
-		$PIECES_SQL_TAIL
+		$(PiecesSqlTail)
 	SQL
 }
 
-Sets()
+PiecesSqlTail()
 {
-	Prelude "generating sets.csv" build/sets.csv -db
-
-	sqlite3 -header -csv build/index.db "select * from sets" > build/sets.csv
-}
-
-if [[ $# -eq 2 && "$1" == "inner-index" ]]; then
-	InnerIndex "$2"
-	exit $?
-fi
-
-PIECES_SQL_TAIL=$(cat <<SQL
+	cat <<SQL
   from (
         select *
              , width * height weight
@@ -184,35 +176,46 @@ PIECES_SQL_TAIL=$(cat <<SQL
 having max(weight)
  order by img
 SQL
-)
+}
 
-COMMAND=
+Sets()
+{
+	Prelude "generating sets.csv" build/sets.csv -db
+
+	sqlite3 -header -csv build/index.db "select * from sets" > build/sets.csv
+}
+
+if [[ "$1" == "inner-index" ]]; then
+	[[ "$2" == "-v" ]] && { VERBOSE=-v; shift; }
+	InnerIndex "$2"
+	exit $?
+fi
+
+COMMANDS=()
 RESET=0
 
 while [[ $# -gt 0 ]]; do
 	case "$1" in
-		db|index|inventories|pieces|piece-images|sets)
-			[[ -z "$COMMAND" ]] || Die -h "multiple commands are not allowed: '$COMMAND' '$1'"
-			COMMAND="$1"
+		db|index|inventories|pieces|piece-images|pieces-sql-tail|sets)
+			COMMANDS+=("$1")
 			shift
-			break
 			;;
 		-r|--reset)
 			RESET=1
 			shift
 			;;
 		*)
-			ProcessCommonArgs "$@" && { shift; break; } || shift
+			ProcessCommonArgs "$@" && shift || shift
 			;;
 	esac
 done
 
-[[ -n "$COMMAND" ]] || Die -h "no command provided"
-ExpectArgs 0 0 "$COMMAND" "$@"
+[[ "${#COMMANDS[@]}" -gt 0 ]] || Die -h "no commands provided"
 
 cd "$(dirname "$SCRIPT_PATH")/../"
 
-FUNC=$(IFS=-; set $COMMAND; IFS=; echo "${*^}")  # :-)
-$FUNC
+for COMMAND in "${COMMANDS[@]}"; do
+	$(IFS=-; set $COMMAND; IFS=; echo "${*^}")  # :-)
+done
 
 Info "done"

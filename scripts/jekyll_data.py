@@ -2,7 +2,9 @@
 
 import argparse
 from configparser import ConfigParser
+import json
 from pathlib import Path
+import subprocess
 from pydantic import BaseModel, Field, RootModel, model_validator
 import sqlite3
 from typing import Optional
@@ -164,18 +166,42 @@ def save_data(dst: Path, sets: list[SetModel]):
         yaml.dump([set.model_dump(by_alias=True) for set in sets], f, allow_unicode=True, sort_keys=False)
 
 
-def generate_data(db: sqlite3.Connection):
+def generate_sets(db: sqlite3.Connection):
     ini_files = Path(__file__).parent.parent.glob('sets/C*/info.ini')
     sets = [read_set(ini, db) for ini in ini_files if '+' not in ini.parent.name]
     save_data(Path(__file__).parent.joinpath('../site/_data/sets.yml'), sets)
-    print(":: done")
+
+
+SQL_PIECES = """
+select json_object(
+    'piece_num',rtrim(img, '.png'),
+    'width',    width,
+    'height',   height,
+    'sets',     json_group_array(
+                    json_object('set_num', set_num, 'version', version)
+                )
+)
+%s
+"""
+
+def generate_pieces(db: sqlite3.Connection):
+    print(":: generating pieces.yml ...")
+
+    cmd = ['bash', Path(__file__).joinpath('../ccmake.sh').resolve(), 'pieces-sql-tail']
+    result = subprocess.run(cmd, shell=True, check=True, capture_output=True, text=True)
+
+    rows = db.execute(SQL_PIECES % result.stdout).fetchall()
+    data = json.loads(f'[{",".join(row[0] for row in rows)}]')
+
+    with Path(__file__).parent.joinpath('../site/_data/pieces.yml').open('w') as f:
+        yaml.dump(data, f, allow_unicode=True, sort_keys=False)
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description="prepare Jekyll site/_data", add_help=False)
-    parser.add_argument('go', help="run operation")
+    parser.add_argument('target', metavar='sets|pieces', help="generate sets.yml or pieces.yml")
     args = parser.parse_args()
-    if args.go != 'go':
+    if args.target not in ['sets', 'pieces']:
         parser.error("invalid argument")
 
     db_path = Path(__file__).joinpath('../../build/index.db').resolve()
@@ -183,4 +209,9 @@ if __name__ == '__main__':
         raise RuntimeError("index db does not exist")
     conn = sqlite3.connect(db_path)
 
-    generate_data(conn)
+    if args.target == 'sets':
+        generate_sets(conn)
+    else:
+        generate_pieces(conn)
+
+    print(":: done")
