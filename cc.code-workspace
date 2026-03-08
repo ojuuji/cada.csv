@@ -2,6 +2,9 @@
 	"folders": [
 		{
 			"path": "."
+		},
+		{
+			"path": "site"
 		}
 	],
 	"settings": {
@@ -15,7 +18,8 @@
 			"*/.jekyll-cache": true,
 			"*/_site": true,
 			"*/Gemfile.lock": true,
-			"*/build": true
+			"*/build": true,
+			"site": true
 		},
 		"html.format.wrapLineLength": 0,
 		"rubyLsp.rubyVersionManager": {

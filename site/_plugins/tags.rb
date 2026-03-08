@@ -8,7 +8,7 @@ module Jekyll
       def initialize(tag_name, markup, tokens)
         super
 
-        args = markup.split(" ")
+        args = markup.split
         raise SyntaxError, "#{tag_name}: invalid tag markup: #{markup.inspect}" if args.size != 2
 
         @img = "https://cdn.cadacsv.com/sets/#{args[0]}/bom/#{args[1]}"
@@ -49,9 +49,7 @@ module Jekyll
     class Set < Liquid::Tag
       def render(context)
         set_num = Liquid::Template.parse(@markup.strip).render(context)
-        unless set_num.match?(%r/^C\d{5}$/)
-          Jekyll.logger.warn "invalid set num: #{set_num.inspect}"
-        end
+        Jekyll.logger.warn "invalid set num: #{set_num.inspect}" unless set_num.match?(%r!^C\d{5}$!)
         %(<a href="/sets/#{set_num}">#{set_num}</a>)
       end
 
