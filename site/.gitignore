@@ -1,4 +1,5 @@
+.bundle/gems
+.jekyll-cache
 _data
 _site
-.jekyll-cache
 Gemfile.lock
