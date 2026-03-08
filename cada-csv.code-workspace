@@ -7,6 +7,7 @@
 	"settings": {
 		"files.associations": {
 			"**/site/**/*.html": "liquid",
+			"**/site/**/*.md": "liquid",
 			"**/site/**/*.txt": "liquid",
 			"**/site/**/*.xml": "liquid"
 		},

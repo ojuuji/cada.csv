@@ -40,7 +40,19 @@ module Jekyll
     private
 
     def fetch_parent(data)
-      data.fetch('parent',  nil)
+      parent = data.fetch('parent',  nil)
+
+      # Regular way takes forever to generate for all sets and pieces. So, since
+      # we need the parents chain only for breadcrumbs, do it manually.
+      if parent.nil?
+        parent = case data.fetch('type', nil)
+                 when 'set'         then 'Sets'
+                 when 'set_version' then data['set']['set_num']
+                 when 'piece'       then 'Pieces'
+                 end
+      end
+
+      parent
     end
 
   end

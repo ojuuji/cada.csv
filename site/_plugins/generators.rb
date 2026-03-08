@@ -3,58 +3,67 @@
 require "jekyll"
 
 module Jekyll
+  class CcPage < PageWithoutAFile
+    def initialize(site, base, dir, name)
+      super
+      self.data['nav_exclude'] = true
+      self.data['has_toc'] = false  # 30% generation speed up
+    end
+  end
+
   class SetPageGenerator < Generator
     def generate(site)
-      site.data["sets"].each do |set|
-        # Jekyll.logger.error set
+      site.data['sets'].each do |set|
         site.pages << SetPage.new(site, set)
       end
     end
   end
 
-  class SetPage < PageWithoutAFile
-    # def initialize(site, set)
-    #   @site = site
-    #   @base = site.source
-    #   @dir  = "sets/#{set['set_num']}/"
-    #   @name = "index.html"
-
-    #   self.process(@name)
-    #   self.read_yaml(File.join(@base, "_layouts"), "set.html")
-    #   self.data["set"] = set
-    # #   self.data["version"] = version.to_s
-    # end
-
+  class SetPage < CcPage
     def initialize(site, set)
-      super(site, site.source, "sets/#{set['set_num']}/", "index.html")
-
-      self.data.merge!(set)
+      super(site, site.source, "sets/#{set['set_num']}", 'index.html')
+      self.data['layout'] = 'set'
+      self.data['type'] = 'set'
+      self.data['title'] = set['set_num']
+      self.data['set'] = set
     end
   end
-  # class VersionPageGenerator < Generator
-  #   def generate(site)
-  #     site.data["sets"].docs.each do |set|
-  #       set_id = set.data["title"]
-  #       versions = set.data["versions"]
 
-  #       versions.each do |v|
-  #         site.pages << VersionPage.new(site, set_id, v)
-  #       end
-  #     end
-  #   end
-  # end
+  class SetVersionPageGenerator < Generator
+    def generate(site)
+      site.data['sets'].each do |set|
+        set['versions'].each do |version|
+          site.pages <<  SetVersionPage.new(site, set, version)
+        end
+      end
+    end
+  end
 
-  # class VersionPage < Page
-  #   def initialize(site, set_id, version)
-  #     @site = site
-  #     @base = site.source
-  #     @dir  = "sets/#{set_id}/#{version}"
-  #     @name = "index.html"
+  class SetVersionPage < CcPage
+    def initialize(site, set, version)
+      super(site, site.source, "sets/#{set['set_num']}/#{version['version']}", 'index.html')
+      self.data['layout'] = 'set_version'
+      self.data['type'] = 'set_version'
+      self.data['title'] = "#{set['set_num']}/#{version['version']}"
+      self.data['set'] = set.merge(version)
+    end
+  end
 
-  #     self.process(@name)
-  #     self.read_yaml(File.join(@base, "_layouts"), "set_version.html")
-  #     self.data["set"] = set_id
-  #     self.data["version"] = version.to_s
-  #   end
-  # end
+  class PiecePageGenerator < Generator
+    def generate(site)
+      site.data['pieces'].each do |piece|
+        site.pages << PiecePage.new(site, piece)
+      end
+    end
+  end
+
+  class PiecePage < CcPage
+    def initialize(site, piece)
+      super(site, site.source, "pieces/#{piece['piece_num']}", 'index.html')
+      self.data['layout'] = 'piece'
+      self.data['type'] = 'piece'
+      self.data['title'] = piece['piece_num']
+      self.data['piece'] = piece
+    end
+  end
 end
