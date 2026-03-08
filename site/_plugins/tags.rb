@@ -9,7 +9,7 @@ module Jekyll
         super
 
         args = markup.split(" ")
-        raise SyntaxError, "#{@tag_name}: invalid tag markup: #{@markup.inspect}" if args.size != 2
+        raise SyntaxError, "#{tag_name}: invalid tag markup: #{markup.inspect}" if args.size != 2
 
         @img = "https://cdn.cadacsv.com/sets/#{args[0]}/bom/#{args[1]}"
       end
@@ -65,6 +65,16 @@ module Jekyll
       end
 
       Liquid::Template.register_tag("piece", self)
+    end
+
+    # 25% generation speed up when not using hard-coded {% seo %} tag. Note,
+    # necessary fields (<title> etc.) are included in head_custom.html
+    class Seo < Liquid::Tag
+      def render(_context)
+        ""
+      end
+
+      Liquid::Template.register_tag("seo", self)
     end
   end
 end
