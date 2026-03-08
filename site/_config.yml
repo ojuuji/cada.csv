@@ -1,20 +1,40 @@
+liquid:
+  error_mode: strict
+  strict_filters: true
+  # just-the-docs is not designed to work with strict_variables
+  # strict_variables: true
+
+strict_front_matter: true
+timezone: UTC
+
+host: 0.0.0.0
+port: 4008
+
 title: cada.csv
 email: ojuuji@gmail.com
 description: This is an unofficial collection of CaDA set inventories and related info.
 baseurl: ""
 url: "https://cadacsv.com"
 
-host: 0.0.0.0
-port: 4008
-
 # cspell:disable-next-line
 repository: ojuuji/cada.csv
 
 theme: just-the-docs
 
+# aux_links:
+#   "cada.csv on GitHub":
+#     - "https://github.com/ojuuji/cada.csv"
+
+# TODO: last_modified_date for sets and pieces
+last_edit_timestamp: true
+last_edit_time_format: "%b %e %Y"
+
+# If enabled, this somehow leads to corrupted 'set' layout rendering
+heading_anchors: false
+
 compress_html:
   ignore:
-    envs: all
+    envs: [development, test]
 
 callouts:
   highlight:
@@ -29,12 +49,3 @@ defaults:
       path: ""
     values:
       layout: default
-  - scope:
-      path: sets
-    values:
-      layout: set
-      # Setting it directly in set.html layout does not work
-      parent: Sets
-
-# If enabled, this somehow leads to corrupted 'set' layout rendering
-heading_anchors: false
