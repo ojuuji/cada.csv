@@ -1,0 +1,14 @@
+{% comment %} override because original implementation takes too long {% endcomment %}
+{%- assign parents = page | parents %}
+{%- unless parents == empty %}
+<nav aria-label="Breadcrumb" class="breadcrumb-nav">
+  <ol class="breadcrumb-nav-list">
+  {%- for parent in parents %}
+    <li class="breadcrumb-nav-list-item">
+    <a href="{{ parent.url | relative_url }}">{{ parent.title }}</a>
+  {%- endfor %}
+    <li class="breadcrumb-nav-list-item">
+    <span>{{ page.title }}</span>
+  </ol>
+</nav>
+{%- endunless %}
