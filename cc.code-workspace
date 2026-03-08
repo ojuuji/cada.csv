@@ -15,10 +15,11 @@
 			"**/site/**/*.xml": "liquid"
 		},
 		"files.exclude": {
-			"*/.jekyll-cache": true,
-			"*/_site": true,
-			"*/Gemfile.lock": true,
-			"*/build": true,
+			".bundle": true,
+			".jekyll-cache": true,
+			".ruff_cache": true,
+			"_site": true,
+			"Gemfile.lock": true,
 			"site": true
 		},
 		"html.format.wrapLineLength": 0,
