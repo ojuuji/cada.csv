@@ -15,6 +15,7 @@ email: ojuuji@gmail.com
 description: This is an unofficial collection of CaDA set inventories and related info.
 baseurl: ""
 url: "https://cadacsv.com"
+cdn_url: "https://cdn.cadacsv.com"
 
 # cspell:disable-next-line
 repository: ojuuji/cada.csv

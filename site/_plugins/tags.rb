@@ -8,14 +8,13 @@ module Jekyll
       def initialize(tag_name, markup, tokens)
         super
 
-        args = markup.split
-        raise SyntaxError, "#{tag_name}: invalid tag markup: #{markup.inspect}" if args.size != 2
-
-        @img = "https://cdn.cadacsv.com/sets/#{args[0]}/bom/#{args[1]}"
+        @args = markup.split
+        raise SyntaxError, "#{tag_name}: invalid tag markup: #{markup.inspect}" if @args.size != 2
       end
 
-      def render(_context)
-        @img
+      def render(context)
+        site = context.registers[:site]
+        "#{site.config["cdn_url"]}/sets/#{@args[0]}/bom/#{@args[1]}"
       end
 
       Liquid::Template.register_tag("bom", self)
@@ -57,16 +56,27 @@ module Jekyll
     end
 
     class Piece < Liquid::Tag
+      def initialize(tag_name, markup, tokens)
+        super
+        args = markup.strip.split(" ", 2)
+        @is_img = args[0] == "img"
+        @piece_markup = @is_img ? args[1] : markup.strip
+      end
+
       def render(context)
-        piece_num = Liquid::Template.parse(@markup.strip).render(context)
-        %(<a href="/pieces/#{piece_num}">#{piece_num}</a>)
+        piece_num = Liquid::Template.parse(@piece_markup).render(context)
+        return %(<a href="/pieces/#{piece_num}">#{piece_num}</a>) unless @is_img
+
+        site = context.registers[:site]
+        piece = site.data["pieces"][piece_num]
+        "#{site.config["cdn_url"]}/pieces/85x85/#{piece_num}.png?#{piece["ts"]}"
       end
 
       Liquid::Template.register_tag("piece", self)
     end
 
-    # 25% generation speed up when not using hard-coded {% seo %} tag. Note,
-    # necessary fields (<title> etc.) are included in head_custom.html
+    # Noticeable generation speed up if not using hard-coded {% seo %} tag.
+    # Note, necessary fields (<title> etc.) are included in head_custom.html
     class Seo < Liquid::Tag
       def render(_context)
         ""

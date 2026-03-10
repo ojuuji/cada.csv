@@ -10,7 +10,6 @@
 #%   inventories      :: generate inventories.csv
 #%   pieces           :: generate pieces.csv
 #%   piece-images     :: collect piece images
-#%   pieces-sql-tail  :: print SQL tail used to query pieces
 #%
 
 source "$(dirname "$BASH_SOURCE")/common.sh" || exit 1
@@ -27,10 +26,13 @@ InnerIndex()
 	local ver_num="${dir##*/}"
 	local set_num="${dir:5:$((${#dir}-${#ver_num}-6))}"
 
+	set -o pipefail
+
 	local name failure= status=skipped
 	for name in bom pieces-exported pieces-extracted; do
 		if [[ -d "$dir/$name" ]]; then
-			RunMagick identify -format "$set_num,$ver_num,%f,%w,%h\n" "$dir/$name/*.{jp?,png}" > "$out_dir/$name.csv" && status=OK || failure=error
+			RunMagick identify -format "$set_num,$ver_num,%f,%w,%h\n" "$dir/$name/*.{jp?,png}" \
+				| python scripts/inject_ts.py "$dir/$name" > "$out_dir/$name.csv" && status=OK || failure=error
 		fi
 	done
 
@@ -75,7 +77,7 @@ Db()
 {
 	Prelude "building index db" build/index.db
 
-	local img_table="set_num TEXT, version TEXT, img TEXT, width INTEGER, height INTEGER"
+	local img_table="set_num TEXT, version TEXT, img TEXT, width INTEGER, height INTEGER, ts TEXT"
 
 	sqlite3 build/index.db <<SQL || Die "failed to build index db"
 .mode csv
@@ -109,23 +111,56 @@ $(
 	done
 );
 
-DROP TABLE IF EXISTS inventories;
-CREATE TABLE inventories (set_num TEXT, version TEXT, piece_num TEXT, quantity INTEGER);
+create table inventories (set_num TEXT, version TEXT, piece_num TEXT, quantity INTEGER);
 $(printf ".import %s inventories\n" $(find build/index -name inventory.csv))
 
-DROP TABLE IF EXISTS bom;
-CREATE TABLE bom ($img_table);
+create table bom ($img_table);
 $(printf ".import %s bom\n" $(find build/index -name bom.csv))
 
-DROP TABLE IF EXISTS pieces_exported;
-CREATE TABLE pieces_exported ($img_table);
+create table pieces_exported ($img_table);
 $(printf ".import %s pieces_exported\n" $(find build/index -name pieces-exported.csv))
 
-DROP TABLE IF EXISTS pieces_extracted;
-CREATE TABLE pieces_extracted ($img_table);
+create table pieces_extracted ($img_table);
 $(printf ".import %s pieces_extracted\n" $(find build/index -name pieces-extracted.csv))
 
+create view piece_images as
+    select *
+         , 'extracted' type
+         , rtrim(img, '.png') piece_num
+      from pieces_extracted
+     union all
+    select *
+         , 'exported' type
+         , rtrim(img, '.png') piece_num
+      from pieces_exported
+;
+
+create view pieces as
+    select piece_num
+         , ts
+      from inventories
+      join piece_images
+     using (piece_num)
+     group by piece_num
+        -- for exported consider only 25%+ larger w and h on avg, (1/1.25)^2=0.64
+    having max(width * height * case when type = 'exported' then 0.64 else 1 end)
+;
+
 SQL
+
+	local table output
+	for table in bom pieces_exported pieces_extracted; do
+		output="$(sqlite3 -table build/index.db <<SQL
+select img
+     , ts
+     , group_concat(set_num || '/' || version) sets
+  from $table
+ group by img, ts
+having count(*) > 1
+SQL
+)"
+		test -z "$output" || Die "duplicate ts detected:"$'\n'"$output"
+	done
 }
 
 Inventories()
@@ -139,43 +174,52 @@ Pieces()
 {
 	Prelude "generating pieces.csv" build/pieces.csv -db
 
-	cat <<-SQL | sqlite3 -header -csv build/index.db > build/pieces.csv
-		select rtrim(img, '.png') piece_num, 'https://cdn.cada-csv.com/pieces/' || img img_url
-		$(PiecesSqlTail)
-	SQL
+	cat <<SQL | sqlite3 -header -csv build/index.db > build/pieces.csv
+select piece_num
+     , '$CDN_URL/pieces/$IMG_SIZE/' || img img_url
+  from pieces
+  join piece_images
+ using (piece_num, ts)
+ order by piece_num
+SQL
 }
 
 PieceImages()
 {
-	Prelude "collecting piece images" build/pieces -db
+	Prelude "collecting original piece images" build/pieces -db
 
 	mkdir $VERBOSE build/pieces
 
-	cat <<-SQL | sqlite3 build/index.db | tr -d '\r' | xargs cp $VERBOSE -t build/pieces
-		select 'sets/' || set_num || '/' || version || '/' || type || '/' || img
-		$(PiecesSqlTail)
-	SQL
-}
-
-PiecesSqlTail()
-{
-	cat <<SQL
-  from (
-        select *
-             , width * height weight
-             , 'pieces-extracted' type
-          from pieces_extracted
-         union all
-        select *
-            -- consider 25%+ larger w and h on avg, (1/1.25)^2=0.64
-             , width * height * 0.64 weight
-             , 'pieces-exported' type
-          from pieces_exported
-       )
- group by img
-having max(weight)
- order by img
+	local procs="$(nproc || echo 1)"
+	cat <<SQL | sqlite3 build/index.db | tr -d '\r' | xargs -P"$procs" cp $VERBOSE --preserve=timestamp -t build/pieces
+select 'sets/' || set_num || '/' || version || '/pieces-' || type || '/' || img
+  from pieces
+  join piece_images
+ using (piece_num, ts)
 SQL
+
+	Info "resizing ..."
+
+	mkdir $VERBOSE "build/pieces/$IMG_SIZE"
+	RunMagick --version > /dev/null  # sets $MAGICK var
+
+	find build/pieces -maxdepth 1 -name '*.png' -print0 | \
+		xargs -0 -n500 -P"$procs" $MAGICK mogrify -resize "$IMG_SIZE" -gravity center -background none -extent "$IMG_SIZE" -path "build/pieces/$IMG_SIZE"
+
+	Info "stripping ..."
+	"$(dirname "$SCRIPT_PATH")/strip_images.sh" "build/pieces/$IMG_SIZE"
+
+	Info "updating timestamps ..."
+	# FYI via 'touch -r <src> <dst>' it takes too long in git bash
+	find "build/pieces/$IMG_SIZE" -name "*.png" | python -c "
+import os
+import sys
+for line in sys.stdin:
+    dst = line.strip()
+    src = dst.replace('/$IMG_SIZE', '')
+    stat = os.stat(src)
+    os.utime(dst, ns=(stat.st_atime_ns, stat.st_mtime_ns))
+"
 }
 
 Sets()
@@ -184,6 +228,9 @@ Sets()
 
 	sqlite3 -header -csv build/index.db "select * from sets" > build/sets.csv
 }
+
+CDN_URL="https://cdn.cadacsv.com"
+IMG_SIZE="85x85"
 
 if [[ "$1" == "inner-index" ]]; then
 	[[ "$2" == "-v" ]] && { VERBOSE=-v; shift; }
@@ -196,7 +243,7 @@ RESET=0
 
 while [[ $# -gt 0 ]]; do
 	case "$1" in
-		db|index|inventories|pieces|piece-images|pieces-sql-tail|sets)
+		db|index|inventories|pieces|piece-images|sets)
 			COMMANDS+=("$1")
 			shift
 			;;

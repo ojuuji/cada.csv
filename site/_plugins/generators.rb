@@ -51,18 +51,18 @@ module Jekyll
 
   class PiecePageGenerator < Generator
     def generate(site)
-      site.data["pieces"].each do |piece|
-        site.pages << PiecePage.new(site, piece)
+      site.data["pieces"].each do |piece_num, piece|
+        site.pages << PiecePage.new(site, piece_num, piece)
       end
     end
   end
 
   class PiecePage < CcPage
-    def initialize(site, piece)
-      super(site, site.source, "pieces/#{piece["piece_num"]}", "index.html")
+    def initialize(site, piece_num, piece)
+      super(site, site.source, "pieces/#{piece_num}", "index.html")
       data["layout"] = "piece"
       data["type"] = "piece"
-      data["title"] = piece["piece_num"]
+      data["title"] = piece_num
       data["piece"] = piece
     end
   end

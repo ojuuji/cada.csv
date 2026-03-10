@@ -173,25 +173,52 @@ def generate_sets(db: sqlite3.Connection):
 
 
 SQL_PIECES = """
-select json_object(
-    'piece_num',rtrim(img, '.png'),
-    'width',    width,
-    'height',   height,
-    'sets',     json_group_array(
-                    json_object('set_num', set_num, 'version', version)
-                )
-)
-%s
+select json_group_object(
+           piece_num,
+           json_object(
+               'ts', ts,
+               'sets', json(sets),
+               'images', json(images)
+           )
+       )
+  from pieces
+  join (
+        select piece_num
+             , json_group_array(
+                   json_object(
+                       'set_num', set_num,
+                       'version', version
+                   )
+               ) sets
+          from inventories
+         group by piece_num
+       )
+ using (piece_num)
+  join (
+        select piece_num
+             , json_group_array(
+                   json_object(
+                       'set_num', set_num,
+                       'version', version,
+                       'img', img,
+                       'type', type,
+                       'width', width,
+                       'height', height,
+                       'ts', ts
+                   )
+               ) images
+          from piece_images
+         group by piece_num
+       )
+ using (piece_num)
 """
+
 
 def generate_pieces(db: sqlite3.Connection):
     print(":: generating pieces.yml ...")
 
-    cmd = ['bash', Path(__file__).joinpath('../ccmake.sh').resolve(), 'pieces-sql-tail']
-    result = subprocess.run(cmd, shell=True, check=True, capture_output=True, text=True)
-
-    rows = db.execute(SQL_PIECES % result.stdout).fetchall()
-    data = json.loads(f'[{",".join(row[0] for row in rows)}]')
+    row = db.execute(SQL_PIECES).fetchone()
+    data = json.loads(row[0])
 
     with Path(__file__).parent.joinpath('../site/_data/pieces.yml').open('w') as f:
         yaml.dump(data, f, allow_unicode=True, sort_keys=False)
