@@ -32,7 +32,8 @@
 		},
 		"[ruby]": {
 			"editor.formatOnSave": false
-		}
+		},
+		"python.analysis.typeCheckingMode": "standard"
 	},
 	"tasks": {
 		"version": "2.0.0",

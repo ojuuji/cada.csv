@@ -24,13 +24,14 @@ def decode_ts(s):
     return result
 
 
-reader = csv.reader(sys.stdin)
-writer = csv.writer(sys.stdout, lineterminator='\n')
+if __name__ == '__main__':
+    reader = csv.reader(sys.stdin)
+    writer = csv.writer(sys.stdout, lineterminator='\n')
 
-for row in reader:
-    path = f'{sys.argv[1]}/{row[2]}'
-    ts = os.stat(path).st_mtime_ns // 100
-    ts_encoded = encode_ts(ts)
-    # assert decode_ts(ts_encoded) == ts
-    row.append(ts_encoded)
-    writer.writerow(row)
+    for row in reader:
+        path = f'{sys.argv[1]}/{row[2]}'
+        ts = os.stat(path).st_mtime_ns // 100
+        ts_encoded = encode_ts(ts)
+        # assert decode_ts(ts_encoded) == ts
+        row.append(ts_encoded)
+        writer.writerow(row)
