@@ -132,7 +132,7 @@ def read_csv(path: Path):
 def import_set_version(ini: Path, conn: sqlite3.Connection):
     set_num, version = ini.parent.parent.name, ini.parent.name
     config = ConfigParser(interpolation=None)
-    config.read_string(f'[root]\n{ini.read_text()}')
+    config.read_string(f'[root]\n{ini.read_text(encoding='utf-8')}')
     data = SetVersionModel.model_validate(dict(config['root'])).model_dump()
 
     conn.execute("insert into set_versions values (:set_num, :version, :num_pieces, :bom, :has_w)",
@@ -168,7 +168,7 @@ class SetModel(IniModel):
 def import_set(ini: Path, conn: sqlite3.Connection):
     config = ConfigParser(interpolation=None)
     set_num = ini.parent.name
-    config.read_string(f'[root]\n{ini.read_text()}')
+    config.read_string(f'[root]\n{ini.read_text(encoding='utf-8')}')
     set = SetModel.model_validate(dict(config['root']))
 
     conn.execute("insert into sets values (?, ?, ?)", (set_num, set.title, set.num_pieces))
