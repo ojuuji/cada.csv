@@ -1,1 +1,2 @@
+# renamed .ini → .txt to exclude from processing
 total_box=n/a
