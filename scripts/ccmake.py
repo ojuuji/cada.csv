@@ -1,25 +1,40 @@
 #! /bin/env python
 
 import argparse
+from concurrent.futures import ProcessPoolExecutor
 from configparser import ConfigParser
-import json
+import csv
 import os
 from pathlib import Path
-import subprocess
-import sys
-from pydantic import BaseModel, Field, RootModel, model_validator
-import sqlite3
-from typing import Optional
-import yaml
 from PIL import Image
-import imagesize
-import csv
-from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
+from pydantic import BaseModel, Field, field_validator, model_validator
+import sqlite3
+import string
+import sys
+from typing import Any
 
-from .inject_ts import encode_ts
+
+TS_ALPHABET = '-_' + string.digits + string.ascii_lowercase + string.ascii_uppercase
 
 
-def index(dir: Path):
+def encode_ts(n):
+    if n == 0:
+        return TS_ALPHABET[0]
+    result = []
+    while n:
+        result.append(TS_ALPHABET[n & 0x3F])  # n % 64
+        n >>= 6                               # n //= 64
+    return ''.join(reversed(result))
+
+
+def decode_ts(s):
+    result = 0
+    for char in s:
+        result = (result << 6) | TS_ALPHABET.index(char)  # * 64 + index
+    return result
+
+
+def index_set_version(dir: Path):
     # set_num, version = dir.parent.name, dir.name
     # print(f":: indexing {set_num}/{version} ...")
 
@@ -28,28 +43,167 @@ def index(dir: Path):
         for img in dir.glob(glob):
             with Image.open(img) as i:
                 width, height = i.size
+            ts = os.stat(img).st_mtime_ns // 100
+            ts_encoded = encode_ts(ts)
+            # assert decode_ts(ts_encoded) == ts
             ts_encoded = encode_ts(os.stat(img).st_mtime_ns // 100)
             rows.append([img.name, width, height, ts_encoded])
 
         if rows:
-            with dir.joinpath(glob).parent.with_suffix('.csv').open('w', newline='') as file:
+            csv_path = dir.joinpath(glob.replace('-', '_')).parent.with_suffix('.csv')
+            with csv_path.open('w', newline='') as file:
                 writer = csv.writer(file, lineterminator='\n')
                 writer.writerows(rows)
 
 
-if __name__ == '__main__':
-    parser = argparse.ArgumentParser(description="index images", add_help=False)
-    parser.add_argument('go', help="start operation")
-    args = parser.parse_args()
-    if args.go != 'go':
-        parser.error("invalid argument")
+def index():
+    print(f":: indexing images ...")
 
-    paths = list(Path(__file__).parent.parent.glob('sets/C*/*/'))
-    chunksize = max(1, len(paths) // ((os.cpu_count() or 4) * 4))
+    dirs = list(Path(__file__).parent.parent.glob('sets/C*/*/'))
+    chunksize = max(1, len(dirs) // ((os.cpu_count() or 4) * 4))
 
     with ProcessPoolExecutor() as executor:
-        executor.map(index, paths, chunksize=chunksize)
-    # for path in paths:
-    #     index(path)
+        executor.map(index_set_version, dirs, chunksize=chunksize)
+    # for dir in dirs:
+    #     index_set_version(dir)
+
+
+class IniModel(BaseModel):
+    model_config = {'extra': 'forbid'}
+
+    @model_validator(mode='before')
+    @classmethod
+    def preprocess_notes(cls, data: dict) -> dict:
+        notes = [data.pop('note')] if 'note' in data else []
+        while note := data.pop(f'note{len(notes) + 1}', None):
+            notes.append(note)
+        if notes:
+            data['notes'] = notes
+
+        return data
+
+
+class RefModel(IniModel):
+    file : str
+    spec : str | None = None
+    from_: str | None = Field(None, alias='from')
+    sku  : str | None = None
+
+
+class SetVersionModel(IniModel):
+    num_pieces: int | None = Field(None, alias='total_bom')
+    bom       : str | None = None
+    notes     : list[str] = []
+    has_w     : bool | None = Field(None, alias='w_on_front_page')
+    refs      : list[RefModel]
+
+    @model_validator(mode='before')
+    @classmethod
+    def preprocess_set_version(cls, data: dict[str, Any]) -> dict:
+        refs = {}
+        filtered = {}
+        global_from = {}
+        ignored_keys = {'bom_dpi_forced', 'bom_force_export', 'bom_num_pages_override', 'pieces_exported',
+                        'pieces_extracted', 'pieces_extracted_avg_size', 'resize_mask_when_merging',
+                        'total_bom_verified', 'tried_to_vv', 'version_verified', 'voice_verified'}
+
+        for key, value in data.items():
+            if key.endswith('.pdf'):
+                refs.setdefault(key, {})['spec'] = value
+            elif '.pdf_' in key:
+                idx = key.find('.pdf_')
+                refs.setdefault(key[:idx + 4], {})[key[idx + 5:]] = value
+            elif key == 'from':
+                global_from = {'from': value}
+            elif key not in ignored_keys:
+                filtered[key] = value
+
+        filtered['refs'] = [{'file': key, **global_from, **value} for key, value in refs.items()]
+
+        return filtered
+
+
+def read_csv(path: Path):
+    with path.open(newline='', encoding='utf-8') as f:
+        reader = csv.reader(f)
+        return [[None if cell == '' else cell for cell in row] for row in reader]
+
+
+def import_set_version(ini: Path, conn: sqlite3.Connection):
+    set_num, version = ini.parent.parent.name, ini.parent.name
+    config = ConfigParser(interpolation=None)
+    config.read_string(f'[root]\n{ini.read_text()}')
+    data = SetVersionModel.model_validate(dict(config['root'])).model_dump()
+
+    conn.execute("insert into set_versions values (:set_num, :version, :num_pieces, :bom, :has_w)",
+                 {'set_num': set_num, 'version': version, **data})
+    conn.executemany("insert into set_version_notes values (:set_num, :version, :note)",
+                     [{'set_num': set_num, 'version': version, 'note': note} for note in data['notes']])
+    conn.executemany("insert into set_version_refs values (:set_num, :version, :file, :spec, :from_, :sku)",
+                     [{'set_num': set_num, 'version': version, **ref} for ref in data['refs']])
+
+    for table in ['bom', 'pieces_exported', 'pieces_extracted']:
+        path = ini.parent / f'{table}.csv'
+        if path.exists():
+            conn.executemany(f"insert into {table} values (?, ?, ?, ?, ?, ?)",
+                             [[set_num, version, *row] for row in read_csv(path)])
+
+    path = ini.parent / 'inventory.csv'
+    if path.exists():
+        conn.executemany("insert into inventories values (?, ?, ?, ?)",
+                         [[set_num, version, row[1], row[0]] for row in read_csv(path)])
+
+
+class SetModel(IniModel):
+    title     : str | None = None
+    num_pieces: int | None = Field(None, alias='total_box')
+    notes     : list[str] = []
+
+    @field_validator('num_pieces', mode='before')
+    @classmethod
+    def validate_num_pieces(cls, v):
+        return None if v == 'n/a' else v
+
+
+def import_set(ini: Path, conn: sqlite3.Connection):
+    config = ConfigParser(interpolation=None)
+    set_num = ini.parent.name
+    config.read_string(f'[root]\n{ini.read_text()}')
+    set = SetModel.model_validate(dict(config['root']))
+
+    conn.execute("insert into sets values (?, ?, ?)", (set_num, set.title, set.num_pieces))
+    conn.executemany("insert into set_notes values (?, ?)", [(set_num, note) for note in set.notes])
+    for version_ini in ini.parent.glob('*/info.ini'):
+        import_set_version(version_ini, conn)
+
+
+def db():
+    print(f":: building db ...")
+
+    root = Path(__file__).joinpath('../../').resolve()
+    db = root.joinpath('build/index.db')
+    db.unlink(missing_ok=True)
+    conn = sqlite3.connect(db)
+    conn.executescript(root.joinpath('scripts/schema.sql').read_text())
+
+    for ini in root.glob('sets/C*/info.ini'):
+        import_set(ini, conn)
+
+    conn.commit()  # call once at the end for the best performance
+
+    for row in conn.execute('select * from ts_dupes').fetchall():
+        print(f"warning: duplicate image ts: {row}", file=sys.stderr)
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description="helper utility", add_help=False)
+    parser.add_argument('target', metavar='index|db', help="what to do: index images or build db")
+    args = parser.parse_args()
+    if args.target == 'index':
+        index()
+    elif args.target == 'db':
+        db()
+    else:
+        parser.error("invalid argument")
 
     print(":: done")
