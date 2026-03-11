@@ -2,4 +2,4 @@
 !*/
 !.gitignore
 !info.ini
-!inventory.csv
+!*.csv
