@@ -9,3 +9,6 @@ layout: default
 <p>Set Version: {{ page.set.version }}</p>
 <p>Pieces (box): {{ page.set.total_box | default: 'n/a' }}</p>
 <p>Pieces (BOM): {{ page.set.total_bom | default: 'TBD' }}</p>
+{%- if page.set.inventory %}
+<p>Inventory: <a href="inventory.csv">inventory.csv</a></p>
+{%- endif %}

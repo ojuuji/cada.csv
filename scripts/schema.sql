@@ -53,7 +53,9 @@ with
         select
             set_num,
             version,
-            json_group_array(note) set_version_notes
+            json_group_array(
+                note order by note
+            ) set_version_notes
         from
             set_version_notes
         group by
@@ -70,6 +72,8 @@ with
                     'from', from_,
                     'sku' , sku
                 )
+                order by
+                    spec, file
             ) set_version_refs
         from
             set_version_refs
@@ -87,6 +91,8 @@ with
                     'height', height,
                     'ts'    , ts
                 )
+                order by
+                    img
             ) bom_pages
         from
             bom
@@ -102,11 +108,15 @@ with
                     'piece_num', piece_num,
                     'quantity' , quantity
                 )
+                order by
+                    piece_num
             ) inventory
         from
             inventories
         group by
             set_num, version
+        order by
+            piece_num
     ),
     pieces_exported_agg as (
         select
@@ -119,6 +129,8 @@ with
                     'height', height,
                     'ts'    , ts
                 )
+                order by
+                    img
             ) pieces_exported
         from
             pieces_exported
@@ -136,6 +148,8 @@ with
                     'height', height,
                     'ts'    , ts
                 )
+                order by
+                    img
             ) pieces_extracted
         from
             pieces_extracted
@@ -158,6 +172,8 @@ with
                     'pieces_exported' , json(pieces_exported),
                     'pieces_extracted', json(pieces_extracted)
                 )
+                order by
+                    version
             ) set_versions
         from
             set_versions
@@ -191,7 +207,9 @@ with
     set_notes_agg as (
         select
             set_num,
-            json_group_array(note) set_notes
+            json_group_array(
+                note order by note
+            ) set_notes
         from
             set_notes
         group by
@@ -206,6 +224,8 @@ select
             'notes'     , json(set_notes),
             'versions'  , json(set_versions)
         )
+        order by
+            set_num
     )
 from
     sets
@@ -217,8 +237,6 @@ left join
     set_versions_agg
 using
     (set_num)
-order by
-    set_num
 ;
 
 create view pieces_json as
@@ -231,6 +249,8 @@ with
                     'set_num', set_num,
                     'version', version
                 )
+                order by
+                    set_num, version
             ) sets
         from
             inventories
@@ -250,6 +270,8 @@ with
                     'height' , height,
                     'ts'     , ts
                 )
+                order by
+                    set_num, version, type
             ) images
         from
             piece_images
@@ -264,6 +286,8 @@ select
             'sets'  , json(sets),
             'images', json(images)
         )
+        order by
+            piece_num
     )
 from
     pieces

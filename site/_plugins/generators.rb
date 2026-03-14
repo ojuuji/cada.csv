@@ -34,6 +34,7 @@ module Jekyll
       site.data["sets"].each do |set|
         set["versions"].each do |version|
           site.pages << SetVersionPage.new(site, set, version)
+          site.pages << InventoryCsv.new(site, set, version) unless version["inventory"].nil?
         end
       end
     end
@@ -46,6 +47,15 @@ module Jekyll
       data["type"] = "set_version"
       data["title"] = "#{set["set_num"]}/#{version["version"]}"
       data["set"] = set.merge(version)
+    end
+  end
+
+  class InventoryCsv < CcPage
+    def initialize(site, set, version)
+      super(site, site.source, "sets/#{set["set_num"]}/#{version["version"]}", "inventory.csv")
+      data["layout"] = "inventory"
+      data["type"] = "inventory"
+      data["inventory"] = version["inventory"]
     end
   end
 

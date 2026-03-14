@@ -1,0 +1,6 @@
+---
+---
+piece_num,quantity
+{%- for piece in page.inventory %}
+{{piece.piece_num}},{{piece.quantity}}
+{%- endfor %}
