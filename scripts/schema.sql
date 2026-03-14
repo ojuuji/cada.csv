@@ -148,7 +148,7 @@ with
             json_group_array(
                 json_object(
                     'version'         , version,
-                    'num_pieces'      , num_pieces,
+                    'total_bom'       , num_pieces,
                     'bom'             , bom,
                     'bom_pages'       , json(bom_pages),
                     'has_w'           , has_w,
@@ -201,8 +201,8 @@ select
     json_group_array(
         json_object(
             'set_num'   , set_num,
-            'set_title' , title,
-            'num_pieces', num_pieces,
+            'title'     , title,
+            'total_box' , num_pieces,
             'notes'     , json(set_notes),
             'versions'  , json(set_versions)
         )

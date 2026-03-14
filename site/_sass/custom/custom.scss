@@ -29,6 +29,10 @@ table.download {
   }
 }
 
-.table-wide-2 td:nth-child(2), .table-wide-2 th:nth-child(2) {
-  width: 100%;
+.table-wide-2 th, .table-wide-2 td {
+  min-width: 5rem;
+
+  &:nth-child(2) {
+    width: 100%;
+  }
 }

@@ -2,4 +2,15 @@
 layout: default
 ---
 
-Set {{ page.set.set_num }}
+{%- if page.set.title %}
+<p>Title: {{ page.set.set_num }}</p>
+{%- endif %}
+<p>Set Number: {{ page.set.set_num }}</p>
+<p>Pieces (box): {{ page.set.total_box | default: 'n/a' }}</p>
+{%- if page.set.versions %}
+<h2>Versions</h3>
+{%- for version in page.set.versions %}
+<h3><a href="{{ version.version }}">Version {{ version.version }}</a></h3>
+<p>Pieces (BOM): {{ version.total_bom | default: 'TBD' }}</p>
+{%- endfor %}
+{%- endif %}
