@@ -1,7 +1,7 @@
 #! /bin/bash
 
 #%
-#% usage: $ME [-v|--verbose] [-r|--reset] <command>...
+#% usage: $ME [-v|--verbose] <command>...
 #%
 #% where <command> is one of:
 #%   sets             :: export sets.csv
@@ -14,50 +14,27 @@
 
 source "$(dirname "$BASH_SOURCE")/common.sh" || exit 1
 
-Prelude()
-{
-	local what="$1"
-	local where="$2"
-
-	Info "$what ..."
-
-	[[ -f build/index.db ]] || Die "index db does not exist; run 'ccmake.py db' first"
-
-	if [[ -e "$where" ]]; then
-		if [[ "$RESET" -eq 0 ]]; then
-			Info "skipped $what (already exists)"
-			exit 0
-		fi
-
-		rm -rf "$where"
-		Info -v "removed ${where@Q}"
-	fi
-}
-
 Inventories()
 {
-	Prelude "generating inventories.csv" build/inventories.csv
-
+	Info "generating inventories.csv ..."
 	sqlite3 -header -csv build/index.db "select * from inventories order by set_num, version, piece_num" > build/inventories.csv
 }
 
 JekyllPieces()
 {
-	Prelude "generating Jekyll _data/pieces.json" site/_data/pieces.json
-
+	Info "generating Jekyll _data/pieces.json ..."
 	sqlite3 build/index.db "select * from pieces_json" > site/_data/pieces.json
 }
 
 JekyllSets()
 {
-	Prelude "generating Jekyll _data/sets.json" site/_data/sets.json
-
+	Info "generating Jekyll _data/sets.json ..."
 	sqlite3 build/index.db "select * from sets_json" > site/_data/sets.json
 }
 
 Pieces()
 {
-	Prelude "generating pieces.csv" build/pieces.csv
+	Info "generating pieces.csv ..."
 
 	cat <<SQL | sqlite3 -header -csv build/index.db > build/pieces.csv
 select piece_num
@@ -71,8 +48,9 @@ SQL
 
 PieceImages()
 {
-	Prelude "collecting original piece images" build/pieces
+	Info "collecting original piece images ..."
 
+	rm -rf build/pieces
 	mkdir $VERBOSE build/pieces
 
 	local procs="$(nproc || echo 1)"
@@ -109,8 +87,7 @@ for line in sys.stdin:
 
 Sets()
 {
-	Prelude "generating sets.csv" build/sets.csv
-
+	Info "generating sets.csv ..."
 	sqlite3 -header -csv build/index.db "select * from sets order by set_num" > build/sets.csv
 }
 
@@ -124,16 +101,11 @@ if [[ "$1" == "inner-index" ]]; then
 fi
 
 COMMANDS=()
-RESET=0
 
 while [[ $# -gt 0 ]]; do
 	case "$1" in
 		inventories|jekyll-pieces|jekyll-sets|pieces|piece-images|sets)
 			COMMANDS+=("$1")
-			shift
-			;;
-		-r|--reset)
-			RESET=1
 			shift
 			;;
 		*)
@@ -145,6 +117,8 @@ done
 [[ "${#COMMANDS[@]}" -gt 0 ]] || Die -h "no commands provided"
 
 cd "$(dirname "$SCRIPT_PATH")/../"
+
+[[ -f build/index.db ]] || Die "index db does not exist; run 'ccmake.py db' first"
 
 for COMMAND in "${COMMANDS[@]}"; do
 	$(IFS=-; set $COMMAND; IFS=; echo "${*^}")  # :-)
