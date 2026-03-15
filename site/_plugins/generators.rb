@@ -46,6 +46,7 @@ module Jekyll
       data["layout"] = "set_version"
       data["type"] = "set_version"
       data["title"] = "#{set["set_num"]}/#{version["version"]}"
+      data["breadcrumb_title"] = version["version"]
       data["set"] = set.merge(version)
     end
   end

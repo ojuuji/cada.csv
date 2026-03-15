@@ -5,10 +5,10 @@
   <ol class="breadcrumb-nav-list">
   {%- for parent in parents %}
     <li class="breadcrumb-nav-list-item">
-    <a href="{{ parent.url | relative_url }}">{{ parent.title }}</a>
+    <a href="{{ parent.url | relative_url }}">{{ parent.breadcrumb_title | default: parent.title }}</a>
   {%- endfor %}
     <li class="breadcrumb-nav-list-item">
-    <span>{{ page.title }}</span>
+    <span>{{ page.breadcrumb_title | default: page.title }}</span>
   </ol>
 </nav>
 {%- endunless %}
