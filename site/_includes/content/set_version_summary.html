@@ -3,9 +3,12 @@
 <dd>{{ include.set_version.total_bom | default: 'TBD' }}</dd>
 <dt>Pieces (unique)</dt>
 <dd>{{ include.set_version.unique_bom | default: 'TBD' }}</dd>
-{%- include content/notes.html notes=include.set_version.notes %}
+{%- assign print_notes = include.print_notes | default: false %}
 {%- if include.set_version.inventory %}
 <dt>Inventory</dt>
 <dd><a href="inventory.csv">inventory.csv</a></dd>
 {%- endif %}
+{%- if print_notes %}
+{%- include content/notes.html notes=include.set_version.notes %}
+{% endif  %}
 </dl>
