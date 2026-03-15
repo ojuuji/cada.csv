@@ -14,7 +14,7 @@ layout: default
 {%- for version in page.set.versions %}
 <h3><a href="{{ version.version }}">Version {{ version.version }}</a></h3>
 
-{% include content/set_version_summary.html set_version=version %}
+{% include content/set_version_summary.html set=page.set set_version=version %}
 
 {%- endfor %}
 {%- endif %}

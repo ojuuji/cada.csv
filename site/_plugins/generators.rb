@@ -54,7 +54,8 @@ module Jekyll
 
   class InventoryCsv < CcPage
     def initialize(site, set, version)
-      super(site, site.source, "sets/#{set["set_num"]}/#{version["version"]}", "inventory.csv")
+      csv = "#{set["set_num"]}-#{version["version"]}.csv"
+      super(site, site.source, "sets/#{set["set_num"]}/#{version["version"]}", csv)
       data["layout"] = "inventory"
       data["type"] = "inventory"
       data["inventory"] = version["inventory"]

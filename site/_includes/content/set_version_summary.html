@@ -6,7 +6,8 @@
 {%- assign print_notes = include.print_notes | default: false %}
 {%- if include.set_version.inventory %}
 <dt>Inventory</dt>
-<dd><a href="inventory.csv">inventory.csv</a></dd>
+{%- assign csv = include.set.set_num | append: "-" |  append: include.set_version.version | append: ".csv" %}
+<dd><a href="{{ csv }}">{{ csv }}</a></dd>
 {%- endif %}
 {%- if print_notes %}
 {%- include content/notes.html notes=include.set_version.notes %}
