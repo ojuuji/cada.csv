@@ -1,0 +1,11 @@
+{%- if include.notes %}
+{%- if include.notes.size == 1 %}
+<dt>Note</dt>
+<dd>{{ include.notes[0] }}</dd>
+{%- else %}
+<dt>Notes</dt>
+{%- for note in include.notes %}
+<dd>{{ note }}</dd>
+{%- endfor %}
+{%- endif %}
+{%- endif %}

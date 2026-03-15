@@ -1,3 +1,8 @@
+dl {
+  // Theme's default 10em does not look good in this case
+  grid-template-columns: 8em 1fr !important;
+}
+
 code {
   // Theme's default 0.75em is a bit too low
   font-size: 0.9em;

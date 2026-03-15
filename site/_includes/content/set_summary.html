@@ -1,0 +1,11 @@
+<dl>
+{%- if include.set.title %}
+<dt>Title</dt>
+<dd>{{ include.set.title }}</dd>
+{%- endif %}
+<dt>Set Number</dt>
+<dd>{{ include.set.set_num }}</dd>
+<dt>Pieces (box)</dt>
+<dd>{{ include.set.total_box | default: 'n/a' }}</dd>
+{%- include content/notes.html notes=include.set.notes %}
+</dl>

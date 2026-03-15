@@ -2,13 +2,12 @@
 layout: default
 ---
 
-{%- if page.set.title %}
-<p>Title: {{ page.set.set_num }}</p>
-{%- endif %}
-<p>Set Number: {{ page.set.set_num }}</p>
-<p>Set Version: {{ page.set.version }}</p>
-<p>Pieces (box): {{ page.set.total_box | default: 'n/a' }}</p>
-<p>Pieces (BOM): {{ page.set.total_bom | default: 'TBD' }}</p>
-{%- if page.set.inventory %}
-<p>Inventory: <a href="inventory.csv">inventory.csv</a></p>
-{%- endif %}
+<h1>Set {{ page.set.set_num }}/{{ page.set_version.version }}</h1>
+
+<h2>General Info</h2>
+
+{% include content/set_summary.html set=page.set %}
+
+<h2>This Version</h2>
+
+{% include content/set_version_summary.html set_version=page.set_version %}

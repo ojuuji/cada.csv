@@ -49,18 +49,6 @@ create view ts_dupes as
 
 create view sets_json as
 with
-    set_version_notes_agg as (
-        select
-            set_num,
-            version,
-            json_group_array(
-                note order by note
-            ) set_version_notes
-        from
-            set_version_notes
-        group by
-            set_num, version
-    ),
     set_version_refs_agg as (
         select
             set_num,
@@ -80,6 +68,26 @@ with
         group by
             set_num, version
     ),
+    total_bom_agg as (
+        select
+            set_num,
+            version,
+            sum(quantity) total_bom
+        from
+            inventories
+        group by
+            set_num, version
+    ),
+    unique_bom_agg as (
+        select
+            set_num,
+            version,
+            count(*) unique_bom
+        from
+            inventories
+        group by
+            set_num, version
+    ),
     bom_pages_agg as (
         select
             set_num,
@@ -96,6 +104,18 @@ with
             ) bom_pages
         from
             bom
+        group by
+            set_num, version
+    ),
+    set_version_notes_agg as (
+        select
+            set_num,
+            version,
+            json_group_array(
+                note order by note
+            ) set_version_notes
+        from
+            set_version_notes
         group by
             set_num, version
     ),
@@ -162,12 +182,13 @@ with
             json_group_array(
                 json_object(
                     'version'         , version,
-                    'total_bom'       , num_pieces,
+                    'refs'            , json(set_version_refs),
+                    'total_bom'       , total_bom,
+                    'unique_bom'      , unique_bom,
                     'bom'             , bom,
                     'bom_pages'       , json(bom_pages),
                     'has_w'           , has_w,
                     'notes'           , json(set_version_notes),
-                    'refs'            , json(set_version_refs),
                     'inventory'       , json(inventory),
                     'pieces_exported' , json(pieces_exported),
                     'pieces_extracted', json(pieces_extracted)
@@ -178,15 +199,23 @@ with
         from
             set_versions
         left join
-            set_version_notes_agg
-        using
-            (set_num, version)
-        left join
             set_version_refs_agg
         using
             (set_num, version)
         left join
+            total_bom_agg
+        using
+            (set_num, version)
+        left join
+            unique_bom_agg
+        using
+            (set_num, version)
+        left join
             bom_pages_agg
+        using
+            (set_num, version)
+        left join
+            set_version_notes_agg
         using
             (set_num, version)
         left join
