@@ -11,7 +11,9 @@
 		"executescript",
 		"exiftool",
 		"figsize",
+		"forloop",
 		"gdrive",
+		"gridjs",
 		"gsub",
 		"imshow",
 		"inaxes",
@@ -34,6 +36,7 @@
 		"skimage",
 		"smask",
 		"ssim",
+		"stylesheet",
 		"utime",
 		"webp",
 		"ywobb"

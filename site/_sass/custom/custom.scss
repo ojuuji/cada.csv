@@ -41,3 +41,46 @@ table.download {
     width: 100%;
   }
 }
+
+.gridjs-tr:nth-child(even) td {
+  background-color: darken($table-background-color, 3%);
+}
+
+#pieces-table {
+  .piece-thumb {
+    display: block;
+    width: 64px;
+    height: 64px;
+    padding: 2px;
+  }
+
+  td {
+    &:nth-child(1) {
+      padding-top: 0;
+      padding-bottom: 0;
+    }
+
+    &:nth-child(2) {
+      width: 100%;
+    }
+  }
+
+  .gridjs-container {
+    padding: 0;
+  }
+
+  .gridjs-head {
+    margin: 0;
+    padding: 0;
+  }
+
+  .gridjs-input {
+    border: none;
+    border-radius: 4px;
+    margin: 3px;
+  }
+
+  .gridjs-wrapper, .gridjs-footer {
+    box-shadow: none;
+  }
+}

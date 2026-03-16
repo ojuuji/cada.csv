@@ -1,0 +1,48 @@
+---
+title: Pieces
+parent: Explore
+permalink: /pieces/
+nav_order: 2
+---
+<link rel="stylesheet" href="https://unpkg.com/gridjs/dist/theme/mermaid.min.css">
+
+<script id="table-data" type="application/json">
+  [
+{%- for piece in site.data.pieces %}
+    ["", "{{ piece[0] }}", {{ piece[1].sets | size }}]{% unless forloop.last %},{% endunless %}
+{%- endfor %}
+  ]
+</script>
+
+<div id="pieces-table"></div>
+
+<script type="module">
+  const data = JSON.parse(document.getElementById("table-data").textContent);
+  import { Grid, html } from "https://unpkg.com/gridjs?module";
+
+  new Grid({
+    columns: [
+      {
+        name: "Image",
+        formatter: (_, row) => html(`<img src="{{ site.cdn_url }}/pieces/85x85/${row.cells[1].data}.png" loading="lazy" class="piece-thumb" />`)
+      },
+      {
+        name: "PieceNum",
+        formatter: (cell) => html(`<a href="/pieces/${cell}/">${cell}</a>`),
+        sort: true,
+      },
+      {
+        name: "NumSets",
+        sort: true,
+      },
+    ],
+    data: data,
+    search: true,
+    pagination: {
+      limit: 25,
+    },
+    className: {
+      container: "table-wrapper",
+    }
+  }).render(document.getElementById("pieces-table"));
+</script>
