@@ -58,3 +58,49 @@ table.download {
     padding-left: 12px;
   }
 }
+
+.filter-container {
+  position: relative;
+  margin-bottom: 0.5rem;
+  width: 100%;
+
+  @include mq(md) {
+    width: 300px;
+    float: right;
+  }
+
+  #filter-input {
+    width: 100%;
+    padding: 0.4rem 2rem 0.4rem 0.7rem;
+    border: 1px solid $border-color;
+    border-radius: 4px;
+    outline: none;
+
+    &::placeholder {
+      opacity: 0.5;
+    }
+
+    &:focus {
+      border-color: $link-color;
+      box-shadow: 0 1px 2px rgba($link-color, 0.2);
+    }
+  }
+
+  #filter-clear {
+    display: none;
+    position: absolute;
+    right: 0.4rem;
+    top: 50%;
+    transform: translateY(-50%);
+    border: none;
+    background: none;
+    cursor: pointer;
+    opacity: 0.4;
+    padding: 0 0.2rem;
+    line-height: 1;
+
+    &:hover {
+      opacity: 1;
+    }
+  }
+}

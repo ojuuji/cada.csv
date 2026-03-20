@@ -6,6 +6,11 @@ nav_order: 2
 ---
 <link href="https://unpkg.com/tabulator-tables@6.4.0/dist/css/tabulator_simple.min.css" rel="stylesheet">
 
+<div class="filter-container">
+  <input type="text" id="filter-input" placeholder="Filter..."/>
+  <button id="filter-clear" aria-label="Clear filter">&#x2715;</button>
+</div>
+
 <div class="table-wrapper">
 <div id="pieces-table"></div>
 </div>
@@ -63,5 +68,30 @@ nav_order: 2
         hozAlign:  "center",
       },
     ],
+  });
+
+
+  const filterInput = document.getElementById("filter-input");
+  const filterClear = document.getElementById("filter-clear");
+
+  filterInput.addEventListener("input", function () {
+    const value = this.value;
+    filterClear.style.display = value ? "block" : "none";
+
+    if (value) {
+      table.setFilter([[
+        {field: "piece_num", type: "like", value},
+        {field: "num_sets",  type: "like", value},
+      ]]);
+    }
+    else {
+      table.clearFilter();
+    }
+  });
+
+  filterClear.addEventListener("click", function () {
+    filterInput.value = "";
+    filterInput.dispatchEvent(new Event("input"));
+    filterInput.focus();
   });
 </script>
