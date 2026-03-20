@@ -37,7 +37,31 @@ module Jekyll
       parents
     end
 
+    def piece(piece_num, type = "url")
+      case type
+      when "url"        then "/pieces/#{piece_num}"
+      when "url_js"     then "function(arg) { return `/pieces/${arg#{piece_num}}/`; }"
+      when "url_prefix" then "/pieces/"
+      when "href"       then %(<a href="/pieces/#{piece_num}/">#{piece_num}</a>)
+      when "img"        then "#{img_prefix}#{piece_num}.png?#{get_ts(piece_num)}"
+      when "img_prefix" then img_prefix
+      when "img_suffix" then "#{piece_num}.png?#{get_ts(piece_num)}"
+      else raise SyntaxError, "invalid type: #{type.inspect}"
+      end
+    end
+
     private
+
+    def img_prefix
+      site = @context.registers[:site]
+      "#{site.config["cdn_url"]}/pieces/85x85/"
+    end
+
+    def get_ts(piece_num)
+      site  = @context.registers[:site]
+      piece = site.data["pieces"][piece_num]
+      piece["ts"]
+    end
 
     def fetch_parent(data)
       parent = data.fetch("parent", nil)

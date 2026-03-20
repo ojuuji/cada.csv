@@ -55,26 +55,6 @@ module Jekyll
       Liquid::Template.register_tag("set", self)
     end
 
-    class Piece < Liquid::Tag
-      def initialize(tag_name, markup, tokens)
-        super
-        args = markup.strip.split(" ", 2)
-        @is_img = args[0] == "img"
-        @piece_markup = @is_img ? args[1] : markup.strip
-      end
-
-      def render(context)
-        piece_num = Liquid::Template.parse(@piece_markup).render(context)
-        return %(<a href="/pieces/#{piece_num}">#{piece_num}</a>) unless @is_img
-
-        site = context.registers[:site]
-        piece = site.data["pieces"][piece_num]
-        "#{site.config["cdn_url"]}/pieces/85x85/#{piece_num}.png?#{piece["ts"]}"
-      end
-
-      Liquid::Template.register_tag("piece", self)
-    end
-
     # Noticeable generation speed up if not using hard-coded {% seo %} tag.
     # Note, necessary fields (<title> etc.) are included in head_custom.html
     class Seo < Liquid::Tag

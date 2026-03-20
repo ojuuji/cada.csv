@@ -258,6 +258,7 @@ select
     )
 from
     sets
+    -- (select * from sets limit 100)
 left join
     set_notes_agg
 using
@@ -320,6 +321,7 @@ select
     )
 from
     pieces
+    -- (select * from pieces limit 100)
 left join
     sets_agg
 using

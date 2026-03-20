@@ -10,9 +10,9 @@
 	"settings": {
 		"files.associations": {
 			"**/site/**/*.html": "liquid",
+			"**/site/**/*.json": "liquid",
 			"**/site/**/*.md": "liquid",
-			"**/site/**/*.txt": "liquid",
-			"**/site/**/*.xml": "liquid"
+			"**/site/**/*.txt": "liquid"
 		},
 		"files.exclude": {
 			".bundle": true,

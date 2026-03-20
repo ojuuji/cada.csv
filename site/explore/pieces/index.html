@@ -4,45 +4,64 @@ parent: Explore
 permalink: /pieces/
 nav_order: 2
 ---
-<link rel="stylesheet" href="https://unpkg.com/gridjs/dist/theme/mermaid.min.css">
+<link href="https://unpkg.com/tabulator-tables@6.4.0/dist/css/tabulator_simple.min.css" rel="stylesheet">
 
-<script id="table-data" type="application/json">
-  [
-{%- for piece in site.data.pieces %}
-    ["", "{{ piece[0] }}", {{ piece[1].sets | size }}]{% unless forloop.last %},{% endunless %}
-{%- endfor %}
-  ]
-</script>
-
+<div class="table-wrapper">
 <div id="pieces-table"></div>
+</div>
 
-<script type="module">
-  const data = JSON.parse(document.getElementById("table-data").textContent);
-  import { Grid, html } from "https://unpkg.com/gridjs?module";
-
-  new Grid({
+<script type="text/javascript" src="https://unpkg.com/tabulator-tables@6.4.0/dist/js/tabulator.min.js"></script>
+<script>
+  const table = new Tabulator("#pieces-table", {
+    ajaxURL:           "{% link explore/pieces/pieces.json %}",
+    layout:            "fitColumns",
+    rowHeight:         58,
+    selectableRows:    false,
+    pagination:        true,
+    paginationCounter: "rows",
+    paginationSizeSelector: [10, 25, 50, 100, 500],
+    paginationSize:    10,
+    paginationCounter: function(pageSize, currentRow, currentPage, totalRows, totalPages) {
+      return `${currentRow}-${Math.min(currentRow + pageSize - 1, totalRows)}/${totalRows} (#${currentPage}/${totalPages})`;
+    },
+    langs: {
+      "default": {
+        pagination: {
+          page_size: "Rows",
+        }
+      }
+    },
     columns: [
       {
-        name: "Image",
-        formatter: (_, row) => html(`<img src="{{ site.cdn_url }}/pieces/85x85/${row.cells[1].data}.png" loading="lazy" class="piece-thumb" />`)
+        title:     "Image",
+        field:     "img",
+        width:      60,
+        headerSort: false,
+        formatter: "image",
+        formatterParams: {
+          height:    "50px",
+          width:     "50px",
+          urlPrefix: "{{ "" | piece: "img_prefix" }}",
+        },
       },
       {
-        name: "PieceNum",
-        formatter: (cell) => html(`<a href="/pieces/${cell}/">${cell}</a>`),
-        sort: true,
+        title:     "Piece #",
+        field:     "piece_num",
+        widthGrow: 1,
+        vertAlign: "middle",
+        cssClass:  "col-piece-num",
+        formatter: "link",
+        formatterParams: {
+          url: {{ ".getValue()" | piece: "url_js" }},
+        },
       },
       {
-        name: "NumSets",
-        sort: true,
+        title:     "Sets",
+        field:     "num_sets",
+        width:     65,
+        vertAlign: "middle",
+        hozAlign:  "center",
       },
     ],
-    data: data,
-    search: true,
-    pagination: {
-      limit: 25,
-    },
-    className: {
-      container: "table-wrapper",
-    }
-  }).render(document.getElementById("pieces-table"));
+  });
 </script>

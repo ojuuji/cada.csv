@@ -42,45 +42,19 @@ table.download {
   }
 }
 
-.gridjs-tr:nth-child(even) td {
-  background-color: darken($table-background-color, 3%);
+.tabulator-header, .tabulator-col, .tabulator-row, .tabulator-cell, .tabulator-footer {
+  border-color: $border-color !important;
+}
+
+.tabulator-header .tabulator-col, .tabulator-row-even {
+  background-color: darken($table-background-color, 3%) !important;
 }
 
 #pieces-table {
-  .piece-thumb {
-    display: block;
-    width: 64px;
-    height: 64px;
-    padding: 2px;
+  .tabulator-col.col-piece-num .tabulator-col-title {
+    padding-left: 8px;
   }
-
-  td {
-    &:nth-child(1) {
-      padding-top: 0;
-      padding-bottom: 0;
-    }
-
-    &:nth-child(2) {
-      width: 100%;
-    }
-  }
-
-  .gridjs-container {
-    padding: 0;
-  }
-
-  .gridjs-head {
-    margin: 0;
-    padding: 0;
-  }
-
-  .gridjs-input {
-    border: none;
-    border-radius: 4px;
-    margin: 3px;
-  }
-
-  .gridjs-wrapper, .gridjs-footer {
-    box-shadow: none;
+  .tabulator-cell.col-piece-num {
+    padding-left: 12px;
   }
 }

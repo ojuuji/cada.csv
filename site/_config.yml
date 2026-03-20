@@ -12,7 +12,7 @@ port: 4008
 
 title: cada.csv
 email: ojuuji@gmail.com
-description: This is an unofficial collection of CaDA set inventories and related info.
+description: An unofficial collection of CaDA set inventories and related info.
 baseurl: ""
 url: "https://cadacsv.com"
 cdn_url: "https://cdn.cadacsv.com"
