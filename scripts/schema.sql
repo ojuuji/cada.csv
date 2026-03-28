@@ -7,28 +7,57 @@ create table inventories (set_num TEXT, version TEXT, piece_num TEXT, quantity I
 create table bom (set_num TEXT, version TEXT, img TEXT, width INTEGER, height INTEGER, ts TEXT);
 create table pieces_exported (set_num TEXT, version TEXT, img TEXT, width INTEGER, height INTEGER, ts TEXT);
 create table pieces_extracted (set_num TEXT, version TEXT, img TEXT, width INTEGER, height INTEGER, ts TEXT);
+-- It stores also cases where piece_num = alias. In the following views this
+-- allows to use join instead of left join and refer aliases.piece_num directly
+-- instead of using coalesce(aliases.piece_num, <table>.piece_num), which
+-- drastically improve performance.
+create table aliases(piece_num TEXT, alias TEXT);
+
+create view canonical_inventories as
+    select set_num
+         , version
+         , a.piece_num
+         , quantity
+      from inventories i
+      join aliases a
+        on i.piece_num = a.alias
+;
 
 create view piece_images as
-    select *
+    select rtrim(img, '.png') piece_num
          , 'extracted' type
-         , rtrim(img, '.png') piece_num
+         , *
       from pieces_extracted
      union all
-    select *
+    select rtrim(img, '.png') piece_num
          , 'exported' type
-         , rtrim(img, '.png') piece_num
+         , *
       from pieces_exported
+;
+
+create view canonical_piece_images as
+    select a.piece_num
+         , type
+         , set_num
+         , version
+         , img
+         , width
+         , height
+         , ts
+      from piece_images i
+      join aliases a
+        on i.piece_num = a.alias
 ;
 
 create view pieces as
     select piece_num
          , ts
-      from inventories
-      join piece_images
+      from canonical_inventories
+      left join canonical_piece_images
      using (piece_num)
      group by piece_num
         -- for exported consider only 25%+ larger w and h on avg, (1/1.25)^2=0.64
-    having max(width * height * case when type = 'exported' then 0.64 else 1 end)
+    having coalesce(max(width * height * case when type = 'exported' then 0.64 else 1 end), 1)
 ;
 
 create view ts_dupes as
@@ -125,18 +154,19 @@ with
             version,
             json_group_array(
                 json_object(
-                    'piece_num', piece_num,
+                    'piece_num', a.piece_num,
+                    'alias'    , a.alias,
                     'quantity' , quantity
                 )
                 order by
-                    piece_num
+                    a.piece_num
             ) inventory
         from
-            inventories
+            inventories i
+        join aliases a
+            on i.piece_num = a.alias
         group by
             set_num, version
-        order by
-            piece_num
     ),
     pieces_exported_agg as (
         select
@@ -283,7 +313,7 @@ with
                     set_num, version
             ) sets
         from
-            inventories
+            canonical_inventories
         group by
             piece_num
     ),
@@ -304,7 +334,7 @@ with
                     set_num, version, type
             ) images
         from
-            piece_images
+            canonical_piece_images
         group by
             piece_num
     )

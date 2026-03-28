@@ -15,6 +15,7 @@
 			"**/site/**/*.txt": "liquid"
 		},
 		"files.exclude": {
+			"*/__pycache__": true,
 			".bundle": true,
 			".jekyll-cache": true,
 			".ruff_cache": true,

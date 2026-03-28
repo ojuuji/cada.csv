@@ -8,17 +8,17 @@ from typing import NamedTuple
 
 class Piece(NamedTuple):
     piece_num: str
-    set: str
-    version: str
+    set      : str
+    version  : str
 
     def __str__(self) -> str:
         return f'{self.set}/{self.version}/{self.piece_num}'
 
 
 class PieceFormat(NamedTuple):
-    pattern: str
+    pattern    : str
     replacement: str | None = None
-    match_full: bool = False
+    match_full : bool = False
 
 
 PIECE_NUM_FORMATS = [
@@ -82,11 +82,13 @@ PIECE_NUM_FORMATS = [
 ]
 
 
-def verify_piece_num(piece: Piece):
+def canonicalize_piece_num(piece: Piece) -> str:
     for fmt in PIECE_NUM_FORMATS:
-        pattern = str(piece) if fmt.match_full else piece.piece_num
-        if re.fullmatch(fmt.pattern, pattern):
-            return
+        text = str(piece) if fmt.match_full else piece.piece_num
+        if re.fullmatch(fmt.pattern, text):
+            if fmt.replacement:
+                return re.sub(fmt.pattern, fmt.replacement, text)
+            return piece.piece_num
     raise ValueError(f"no formats matched {piece}")
 
 
@@ -133,7 +135,7 @@ def parse_txt(txt: Path) -> str:
             print(f"{txt.as_posix()}:{i + 1} : duplicate {piece_num}, first seen on line {existing[piece_num]}")
         else:
             existing[piece_num] = i + 1
-        verify_piece_num(Piece(piece_num, txt.parent.parent.name, txt.parent.name))
+        canonicalize_piece_num(Piece(piece_num, txt.parent.parent.name, txt.parent.name))
 
         csv_data += f"{quantity},{piece_num}\n"
 
@@ -141,8 +143,8 @@ def parse_txt(txt: Path) -> str:
 
 
 class Args(argparse.Namespace):
-    dirs: list[Path]
-    dry: bool = False
+    dirs   : list[Path]
+    dry    : bool = False
     reverse: bool = False
 
 

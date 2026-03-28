@@ -13,6 +13,8 @@ import string
 import sys
 from typing import Any
 
+from txt_to_csv import Piece, canonicalize_piece_num
+
 
 TS_ALPHABET = '-_' + string.digits + string.ascii_lowercase + string.ascii_uppercase
 
@@ -57,7 +59,7 @@ def index_set_version(dir: Path):
 
 
 def index():
-    print(f":: indexing images ...")
+    print(":: indexing images ...")
 
     dirs = list(Path(__file__).parent.parent.glob('sets/C*/*/'))
     chunksize = max(1, len(dirs) // ((os.cpu_count() or 4) * 4))
@@ -177,8 +179,22 @@ def import_set(ini: Path, conn: sqlite3.Connection):
         import_set_version(version_ini, conn)
 
 
+def build_aliases(conn: sqlite3.Connection):
+    SQL_PIECES = """
+select set_num, version, piece_num
+  from inventories
+ group by piece_num
+"""
+    for set_num, version, piece_num in conn.execute(SQL_PIECES).fetchall():
+        canonical = canonicalize_piece_num(Piece(piece_num, set_num, version))
+        # Insert even if piece_num == alias. See details in the aliases table
+        # declaration in schema.sql
+        conn.execute("insert into aliases (piece_num, alias) values (?, ?)", (canonical, piece_num))
+    conn.commit()
+
+
 def db():
-    print(f":: building db ...")
+    print(":: building db ...")
 
     root = Path(__file__).joinpath('../../').resolve()
     db = root.joinpath('build/index.db')
@@ -190,6 +206,8 @@ def db():
         import_set(ini, conn)
 
     conn.commit()  # call once at the end for the best performance
+
+    build_aliases(conn)
 
     for row in conn.execute('select * from ts_dupes').fetchall():
         print(f"warning: duplicate image ts: {row}", file=sys.stderr)

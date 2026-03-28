@@ -17,7 +17,7 @@ source "$(dirname "$BASH_SOURCE")/common.sh" || exit 1
 Inventories()
 {
 	Info "generating inventories.csv ..."
-	sqlite3 -header -csv build/index.db "select * from inventories order by set_num, version, piece_num" > build/inventories.csv
+	sqlite3 -header -csv build/index.db "select * from canonical_inventories order by set_num, version, piece_num" > build/inventories.csv
 }
 
 JekyllPieces()
@@ -38,9 +38,10 @@ Pieces()
 
 	cat <<SQL | sqlite3 -header -csv build/index.db > build/pieces.csv
 select piece_num
-     , '$CDN_URL/pieces/$IMG_SIZE/' || img img_url
+    -- this way it will be empty if no image exist - join is only for this
+     , '$CDN_URL/pieces/$IMG_SIZE/' || i.piece_num || '.png' img_url
   from pieces
-  left join piece_images
+  left join canonical_piece_images i
  using (piece_num, ts)
  order by piece_num
 SQL
@@ -54,11 +55,14 @@ PieceImages()
 	mkdir $VERBOSE build/pieces
 
 	local procs="$(nproc || echo 1)"
-	cat <<SQL | sqlite3 build/index.db | tr -d '\r' | xargs -P"$procs" cp $VERBOSE --preserve=timestamp -t build/pieces
+	cat <<SQL | sqlite3 -tabs build/index.db | tr -d '\r' | xargs -n2 -P"$procs" cp $VERBOSE --preserve=timestamp -T
 select 'sets/' || set_num || '/' || version || '/pieces-' || type || '/' || img
-  from pieces
-  join piece_images
+     , 'build/pieces/' || a.piece_num || '.png'
+  from pieces p
+  join canonical_piece_images
  using (piece_num, ts)
+  join aliases a
+    on p.piece_num = a.alias
 SQL
 
 	Info "resizing ..."
@@ -93,12 +97,6 @@ Sets()
 
 CDN_URL="https://cdn.cadacsv.com"
 IMG_SIZE="85x85"
-
-if [[ "$1" == "inner-index" ]]; then
-	[[ "$2" == "-v" ]] && { VERBOSE=-v; shift; }
-	InnerIndex "$2"
-	exit $?
-fi
 
 COMMANDS=()
 

@@ -26,6 +26,7 @@
 		"pdfimages",
 		"pdftoppm",
 		"procs",
+		"pycache",
 		"rclone",
 		"rembg",
 		"rmbg",
