@@ -50,7 +50,7 @@ PIECE_NUM_FORMATS = [
     # Assume they are the same and use canonical format.
     PieceFormat(r'(C61042|C61043)/.*/JX40330013.05', 'JX40330005', match_full=True),
     # Pieces exclusive for the sets - they include set num in the piece num.
-    # Format is 204R<set_num><variation_idx> e.g. 204RC550270006. Mostly (or
+    # Format is 204R<set_num><variation_idx> e.g. 204RC550270006. Mostly (not
     # always) they are combined pieces.
     PieceFormat(r'(.+)/(.+)/204R\1\d{4}', match_full=True),
     # Similar to the above, just without first three digits (maybe by mistake)
@@ -74,6 +74,8 @@ PIECE_NUM_FORMATS = [
     PieceFormat(r'(C66014)/.*/406AR0000000064', match_full=True),
     # Some fabric
     PieceFormat(r'(C67002)/.*/414AR0000000004', match_full=True),
+    PieceFormat(r'(C67001)/.*/414AR0000000005', match_full=True),
+    PieceFormat(r'(C67004)/.*/414AR000000000[678]', match_full=True),
     # Spring from the shock absorber
     PieceFormat(r'(C61048)/.*/304001R0000000072', match_full=True),
     # Axle for train wheels
@@ -114,8 +116,8 @@ def parse_txt(txt: Path) -> str:
     existing = {}
     csv_data = ''
 
-    for i in range(0, len(lines) - 1, 2):
-        xn, piece_num = lines[i], lines[i + 1]
+    for i in range(1, len(lines), 2):
+        xn, piece_num = lines[i - 1], lines[i]
         if xn_regex is None:
             for regex in [r'(\d+)x', r'x(\d+)', r'X(\d+)']:
                 if re.fullmatch(regex, xn):
@@ -139,6 +141,9 @@ def parse_txt(txt: Path) -> str:
         canonicalize_piece_num(Piece(piece_num, txt.parent.parent.name, txt.parent.name))
 
         csv_data += f"{quantity},{piece_num}\n"
+
+    if len(lines) != 2 * len(existing):
+        raise ValueError("inventory has duplicates")
 
     return csv_data
 
