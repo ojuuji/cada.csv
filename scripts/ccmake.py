@@ -133,9 +133,12 @@ def read_csv(path: Path):
 
 def import_set_version(ini: Path, conn: sqlite3.Connection):
     set_num, version = ini.parent.parent.name, ini.parent.name
-    config = ConfigParser(interpolation=None)
-    config.read_string(f'[root]\n{ini.read_text(encoding='utf-8')}')
-    data = SetVersionModel.model_validate(dict(config['root'])).model_dump()
+    try:
+        config = ConfigParser(interpolation=None)
+        config.read_string(f'[root]\n{ini.read_text(encoding='utf-8')}')
+        data = SetVersionModel.model_validate(dict(config['root'])).model_dump()
+    except Exception as e:
+        raise ValueError(f"failed to import set version {set_num}/{version}") from e
 
     conn.execute("insert into set_versions values (:set_num, :version, :num_pieces, :bom, :has_w)",
                  {'set_num': set_num, 'version': version, **data})
@@ -168,10 +171,13 @@ class SetModel(IniModel):
 
 
 def import_set(ini: Path, conn: sqlite3.Connection):
-    config = ConfigParser(interpolation=None)
     set_num = ini.parent.name
-    config.read_string(f'[root]\n{ini.read_text(encoding='utf-8')}')
-    set = SetModel.model_validate(dict(config['root']))
+    try:
+        config = ConfigParser(interpolation=None)
+        config.read_string(f'[root]\n{ini.read_text(encoding='utf-8')}')
+        set = SetModel.model_validate(dict(config['root']))
+    except Exception as e:
+        raise ValueError(f"failed to import set {set_num}") from e
 
     conn.execute("insert into sets values (?, ?, ?)", (set_num, set.title, set.num_pieces))
     conn.executemany("insert into set_notes values (?, ?)", [(set_num, note) for note in set.notes])
