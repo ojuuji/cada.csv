@@ -10,12 +10,16 @@ timezone: UTC
 host: 0.0.0.0
 port: 4008
 
+exclude:
+  - .ruby-lsp
+
 title: cada.csv
 email: ojuuji@gmail.com
 description: An unofficial collection of CaDA set inventories and related info.
 baseurl: ""
 url: "https://cadacsv.com"
 cdn_url: "https://cdn.cadacsv.com"
+normalized_imgwh: 85x85
 
 # cspell:disable-next-line
 repository: ojuuji/cada.csv

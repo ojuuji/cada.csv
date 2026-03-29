@@ -17,10 +17,11 @@ nav_order: 2
 
 <script type="text/javascript" src="https://unpkg.com/tabulator-tables@6.4.0/dist/js/tabulator.min.js"></script>
 <script>
+  const imgwh = 50;
   const table = new Tabulator("#pieces-table", {
     ajaxURL:           "{% link explore/pieces/pieces.json %}",
     layout:            "fitColumns",
-    rowHeight:         58,
+    rowHeight:         imgwh + 8,
     selectableRows:    false,
     pagination:        true,
     paginationCounter: "rows",
@@ -40,13 +41,12 @@ nav_order: 2
       {
         title:     "Image",
         field:     "img",
-        width:      60,
+        width:      Math.max(imgwh + 8, 60),
         headerSort: false,
-        formatter: "image",
-        formatterParams: {
-          height:    "50px",
-          width:     "50px",
-          urlPrefix: "{{ "" | piece: "img_prefix" }}",
+        formatter: function(cell) {
+          const value = cell.getValue();
+          if (!value) return "";
+          return `<img src="{{ "" | piece: "img_prefix" }}${value}" height="${imgwh}px" width="${imgwh}px"/>`;
         },
       },
       {

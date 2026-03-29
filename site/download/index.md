@@ -24,12 +24,12 @@ The following files are available for download:
 
 - `set_num`: [the set number]({% link about/glossary/index.md %}#set-number)
 - `version`: [the set version]({% link about/sets_versioning/index.md %})
-- `piece_num`: [piece number]({% link about/piece_numbers/index.md %})
-- `quantity`: number of pieces with given `piece_num`
+- `piece_num`: [the piece number]({% link about/piece_numbers/index.md %})
+- `quantity`: number of pieces with the corresponding `piece_num`
 
 `pieces.csv`{: .fs-4 } columns:
 
-- `piece_num`: [piece number]({% link about/piece_numbers/index.md %})
-- `img_url`: piece image URL
+- `piece_num`: [the piece number]({% link about/piece_numbers/index.md %})
+- `img_url`: the URL of {{ site.normalized_imgwh }} normalized piece image. To get URL for the best available raw images, remove "/{{ site.normalized_imgwh }}" from these URLs. These raw images are also provided via `piece_images` archive.
 
-`piece_images`{: .fs-4 } archive contains the same image files as provided online via `img_url` in `pieces.csv`.
+`piece_images`{: .fs-4 } archive contains the best available piece images.
