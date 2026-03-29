@@ -25,12 +25,13 @@ PIECE_NUM_FORMATS = [
     # JT8... and JV.... often use short nums. Do not speculate on the full nums,
     # at least for now.
     PieceFormat(r'JT8\d{3}|JV\d{4}'),
-    # Already canonical
+    # Canonical format
     PieceFormat(r'J[A-Z]\d{8}'),
     # Old notation of the previous one e.g. JH2016.01
     PieceFormat(r'(J[A-Z]\d{4})\.(\d{2})', r'\g<1>00\g<2>'),
-    # Full version of canonical, omit "201R"
-    PieceFormat(r'(?:201R)(J[A-Z]\d{8})', r'\1'),
+    # Full version of canonical, omit "201R". Maintain explicit list of sets
+    # where it was seen to catch BOM errors.
+    PieceFormat(r'(?:C61048|C71012)/.*/(?:201R)(J[A-Z]\d{8})', r'\1', match_full=True),
     # Left/right panels used the same part num with different "color" part and
     # sometimes L/R letters, e.g. JX4045L0019/JX4045R0020. Remove these letters.
     PieceFormat(r'(JX\d{4})[LR](\d{4})', r'\g<1>\g<2>'),
