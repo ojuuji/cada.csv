@@ -6,6 +6,7 @@
 #% where <command> is one of:
 #%   sets             :: export sets.csv
 #%   inventories      :: export inventories.csv
+#%   aliases          :: export aliases.csv
 #%   pieces           :: export pieces.csv
 #%   piece-images     :: collect piece images
 #%   jekyll-sets      :: export Jekyll _data/sets.json
@@ -13,6 +14,17 @@
 #%
 
 source "$(dirname "$BASH_SOURCE")/common.sh" || exit 1
+
+Aliases()
+{
+	Info "generating aliases.csv ..."
+	sqlite3 -header -csv build/index.db <<EOF > build/aliases.csv
+select *
+  from aliases
+ where piece_num != alias
+ order by piece_num, alias
+EOF
+}
 
 Inventories()
 {
@@ -102,7 +114,7 @@ COMMANDS=()
 
 while [[ $# -gt 0 ]]; do
 	case "$1" in
-		inventories|jekyll-pieces|jekyll-sets|pieces|piece-images|sets)
+		aliases|inventories|jekyll-pieces|jekyll-sets|pieces|piece-images|sets)
 			COMMANDS+=("$1")
 			shift
 			;;

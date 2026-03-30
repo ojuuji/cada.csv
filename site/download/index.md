@@ -6,7 +6,7 @@ nav_order: 2
 The following files are available for download:
 
 {%- assign prefix = site.github.repository_url | append: "/releases/download/latest" %}
-{%- assign files = "sets.csv, inventories.csv, pieces.csv, piece_images" | split: ", " %}
+{%- assign files = "sets.csv, inventories.csv, pieces.csv, aliases.csv, piece_images" | split: ", " %}
 
 |---|---|---|
 {%- for file in files %}
@@ -31,5 +31,12 @@ The following files are available for download:
 
 - `piece_num`: [the piece number]({% link about/piece_numbers/index.md %})
 - `img_url`: the URL of {{ site.normalized_imgwh }} normalized piece image. To get URL for the best available raw images, remove "/{{ site.normalized_imgwh }}" from these URLs. These raw images are also provided via `piece_images` archive.
+
+`aliases.csv`{: .fs-4 } columns:
+
+- `piece_num`: canonical piece number
+- `alias`: alias seen for this piece number in at least one set
+
+Inventories and piece tables already use canonical piece numbers. If you need original inventories with the aliases, use repository source code attached to the release - `aliases.csv` is always in sync with the inventories there.
 
 `piece_images`{: .fs-4 } archive contains the best available piece images.
