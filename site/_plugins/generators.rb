@@ -79,4 +79,22 @@ module Jekyll
       data["piece"] = piece
     end
   end
+
+  class PartPageGenerator < Generator
+    def generate(site)
+      site.data["parts"].each do |part_num, part|
+        site.pages << PartPage.new(site, part_num, part)
+      end
+    end
+  end
+
+  class PartPage < CcPage
+    def initialize(site, part_num, part)
+      super(site, site.source, "parts/#{part_num}", "index.html")
+      data["layout"] = "part"
+      data["type"] = "part"
+      data["title"] = part_num
+      data["part"] = part
+    end
+  end
 end

@@ -12,6 +12,7 @@ create table pieces_extracted (set_num TEXT, version TEXT, img TEXT, width INTEG
 -- instead of using coalesce(aliases.piece_num, <table>.piece_num), which
 -- drastically improve performance.
 create table aliases(piece_num TEXT, alias TEXT);
+create table parts(piece_num TEXT, part_num TEXT);
 
 create view canonical_inventories as
     select set_num
@@ -360,6 +361,39 @@ left join
     images_agg
 using
     (piece_num)
+;
+
+create view parts_json as
+with
+    pieces_agg as (
+        select
+            part_num,
+            json_group_array(
+                piece_num
+                order by
+                    piece_num
+            ) pieces
+        from
+            parts
+        group by
+            part_num
+    )
+select
+    json_group_object(
+        part_num,
+        json_object(
+            -- 'title', title
+            'pieces', json(pieces)
+        )
+        order by
+            part_num
+    )
+from
+    parts
+join
+    pieces_agg
+using
+    (part_num)
 ;
 
 -- Indexes do not really help pieces_json, and the rest is fast anyway.

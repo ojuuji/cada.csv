@@ -11,6 +11,7 @@
 #%   piece-images     :: collect piece images
 #%   jekyll-sets      :: export Jekyll _data/sets.json
 #%   jekyll-pieces    :: export Jekyll _data/pieces.json
+#%   jekyll-parts     :: export Jekyll _data/parts.json
 #%
 
 source "$(dirname "$BASH_SOURCE")/common.sh" || exit 1
@@ -30,6 +31,12 @@ Inventories()
 {
 	Info "generating inventories.csv ..."
 	sqlite3 -header -csv build/index.db "select * from canonical_inventories order by set_num, version, piece_num" > build/inventories.csv
+}
+
+JekyllParts()
+{
+	Info "generating Jekyll _data/parts.json ..."
+	sqlite3 build/index.db "select * from parts_json" > site/_data/parts.json
 }
 
 JekyllPieces()
@@ -114,7 +121,7 @@ COMMANDS=()
 
 while [[ $# -gt 0 ]]; do
 	case "$1" in
-		aliases|inventories|jekyll-pieces|jekyll-sets|pieces|piece-images|sets)
+		aliases|inventories|jekyll-parts|jekyll-pieces|jekyll-sets|pieces|piece-images|sets)
 			COMMANDS+=("$1")
 			shift
 			;;

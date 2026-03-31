@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 from PIL import Image
 from pydantic import BaseModel, Field, field_validator, model_validator
+import re
 import sqlite3
 import string
 import sys
@@ -196,7 +197,34 @@ select set_num, version, piece_num
         # Insert even if piece_num == alias. See details in the aliases table
         # declaration in schema.sql
         conn.execute("insert into aliases (piece_num, alias) values (?, ?)", (canonical, piece_num))
-    conn.commit()
+
+
+PART_NUM_PATTERNS = [
+    r'(20\dR)?(?P<part_num>D[A-Z]\d{4})\d{4}',
+    r'(20\dR|2050)?(?P<part_num>J[A-Z]\d{4})(\d{4}(\.ERR)?)?',
+    r'20\dR\w{10}',
+    r'304\d{3}R\d{10}',
+    r'4\d{2}AR\w{10}',
+    'RC710080001',
+]
+
+
+def extract_part_num(piece_num: str):
+    for pattern in PART_NUM_PATTERNS:
+        if match := re.fullmatch(pattern, piece_num):
+            return match.groupdict().get('part_num')
+    raise ValueError(f"failed to extract part_num from {piece_num}")
+
+
+def build_parts(conn: sqlite3.Connection):
+    SQL_CANONICAL_PIECES = """
+select piece_num
+  from canonical_inventories
+ group by piece_num
+"""
+    for piece_num, in conn.execute(SQL_CANONICAL_PIECES).fetchall():
+        if part_num := extract_part_num(piece_num):
+            conn.execute("insert into parts (piece_num, part_num) values (?, ?)", (piece_num, part_num))
 
 
 def db():
@@ -211,9 +239,10 @@ def db():
     for ini in root.glob('sets/C*/info.ini'):
         import_set(ini, conn)
 
-    conn.commit()  # call once at the end for the best performance
-
     build_aliases(conn)
+    build_parts(conn)
+
+    conn.commit()  # call once at the end for the best performance
 
     for row in conn.execute('select * from ts_dupes').fetchall():
         print(f"warning: duplicate image ts: {row}", file=sys.stderr)
