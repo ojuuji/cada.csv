@@ -3,7 +3,7 @@ layout:
 ---
 [
 {%- for piece in site.data.pieces -%}
-{"img":{{ piece[0] | piece: "img_suffix" }},"piece_num":"{{ piece[0] }}","num_sets":{{ piece[1].sets | size }}}
+{"img":{{ piece.piece_num | piece: "img_suffix" }},"piece_num":"{{ piece.piece_num }}","num_sets":{{ piece.sets | size }}}
 {%- unless forloop.last %},{% endunless -%}
 {%- endfor -%}
 ]

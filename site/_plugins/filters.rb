@@ -52,17 +52,6 @@ module Jekyll
 
     private
 
-    def img_prefix
-      site = @context.registers[:site]
-      "#{site.config["cdn_url"]}/pieces/#{site.config["normalized_imgwh"]}/"
-    end
-
-    def img_suffix(piece_num)
-      site = @context.registers[:site]
-      piece = site.data["pieces"][piece_num]
-      piece["ts"].nil? ? nil : "#{piece_num}.png?#{piece["ts"]}"
-    end
-
     def fetch_parent(data)
       parent = data.fetch("parent", nil)
 
@@ -77,6 +66,23 @@ module Jekyll
       end
 
       parent
+    end
+
+    def img_prefix
+      site = @context.registers[:site]
+      "#{site.config["cdn_url"]}/pieces/#{site.config["normalized_imgwh"]}/"
+    end
+
+    def img_suffix(piece_num)
+      piece = pieces[piece_num]
+      piece["ts"].nil? ? nil : "#{piece_num}.png?#{piece["ts"]}"
+    end
+
+    def pieces
+      @pieces ||= begin
+        site = @context.registers[:site]
+        site.data["pieces"].each_with_object({}) { |item, hash| hash[item["piece_num"]] = item }
+      end
     end
   end
 

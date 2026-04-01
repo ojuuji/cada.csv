@@ -340,12 +340,12 @@ with
             piece_num
     )
 select
-    json_group_object(
-        piece_num,
+    json_group_array(
         json_object(
-            'ts'    , ts,
-            'sets'  , json(sets),
-            'images', json(images)
+            'piece_num', piece_num,
+            'ts'       , ts,
+            'sets'     , json(sets),
+            'images'   , json(images)
         )
         order by
             piece_num
