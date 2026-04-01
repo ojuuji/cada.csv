@@ -367,33 +367,28 @@ create view parts_json as
 with
     pieces_agg as (
         select
-            part_num,
-            json_group_array(
-                piece_num
-                order by
+            json_object(
+                'part_num', part_num,
+                -- 'title', title,
+                'pieces', json_group_array(
                     piece_num
+                    order by
+                        piece_num
+                )
             ) pieces
         from
             parts
         group by
             part_num
-    )
-select
-    json_group_object(
-        part_num,
-        json_object(
-            -- 'title', title
-            'pieces', json(pieces)
-        )
         order by
             part_num
     )
+select
+    json_group_array(
+        json(pieces)
+    )
 from
-    parts
-join
     pieces_agg
-using
-    (part_num)
 ;
 
 -- Indexes do not really help pieces_json, and the rest is fast anyway.
