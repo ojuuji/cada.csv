@@ -11,8 +11,9 @@ create table pieces_extracted (set_num TEXT, version TEXT, img TEXT, width INTEG
 -- allows to use join instead of left join and refer aliases.piece_num directly
 -- instead of using coalesce(aliases.piece_num, <table>.piece_num), which
 -- drastically improve performance.
-create table aliases(piece_num TEXT, alias TEXT);
-create table parts(piece_num TEXT, part_num TEXT);
+create table aliases (piece_num TEXT, alias TEXT);
+create table piece_props (piece_num TEXT, name TEXT, part_num TEXT);
+create table part_props (part_num TEXT, name TEXT);
 
 create view canonical_inventories as
     select set_num
@@ -51,9 +52,10 @@ create view canonical_piece_images as
 ;
 
 create view pieces as
-    select piece_num
-         , ts
-      from canonical_inventories
+    select *
+      from (select distinct piece_num from canonical_inventories)
+      left join piece_props
+     using (piece_num)
       left join canonical_piece_images
      using (piece_num)
      group by piece_num
@@ -343,6 +345,8 @@ select
     json_group_array(
         json_object(
             'piece_num', piece_num,
+            'name'     , part_props.name || coalesce(', ' || pieces.name, ''),
+            'part_num' , part_num,
             'ts'       , ts,
             'sets'     , json(sets),
             'images'   , json(images)
@@ -353,6 +357,10 @@ select
 from
     pieces
     -- (select * from pieces limit 100)
+left join
+    part_props
+using
+    (part_num)
 left join
     sets_agg
 using
@@ -367,28 +375,33 @@ create view parts_json as
 with
     pieces_agg as (
         select
-            json_object(
-                'part_num', part_num,
-                -- 'title', title,
-                'pieces', json_group_array(
+            part_num,
+            json_group_array(
+                piece_num
+                order by
                     piece_num
-                    order by
-                        piece_num
-                )
             ) pieces
         from
-            parts
+            piece_props
         group by
-            part_num
-        order by
             part_num
     )
 select
     json_group_array(
-        json(pieces)
+        json_object(
+            'part_num', part_num,
+            'name'    , name,
+            'pieces'  , json(pieces)
+        )
+        order by
+            part_num
     )
 from
+    part_props
+full join
     pieces_agg
+using
+    (part_num)
 ;
 
--- Indexes do not really help pieces_json, and the rest is fast anyway.
+-- Indexes are not necessary at this point.

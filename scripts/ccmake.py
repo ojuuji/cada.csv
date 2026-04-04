@@ -13,6 +13,7 @@ import sqlite3
 import string
 import sys
 from typing import Any
+import yaml
 
 from txt_to_csv import Piece, canonicalize_piece_num
 
@@ -216,7 +217,7 @@ def extract_part_num(piece_num: str):
     raise ValueError(f"failed to extract part_num from {piece_num}")
 
 
-def build_parts(conn: sqlite3.Connection):
+def build_piece_props(conn: sqlite3.Connection):
     SQL_CANONICAL_PIECES = """
 select piece_num
   from canonical_inventories
@@ -224,7 +225,17 @@ select piece_num
 """
     for piece_num, in conn.execute(SQL_CANONICAL_PIECES).fetchall():
         if part_num := extract_part_num(piece_num):
-            conn.execute("insert into parts (piece_num, part_num) values (?, ?)", (piece_num, part_num))
+            conn.execute("insert into piece_props (piece_num, part_num) values (?, ?)", (piece_num, part_num))
+
+
+def import_part(yml: Path, conn: sqlite3.Connection):
+    part_num = yml.stem
+    data = yaml.safe_load(yml.read_text())
+    if 'name' in data:
+        conn.execute("insert into part_props (part_num, name) values (?, ?)", (part_num, data['name']))
+    for piece in data.get('pieces', []):
+        for piece_num, name in piece.items():
+            conn.execute("update piece_props set name = ? where piece_num = ?", (name, piece_num))
 
 
 def db():
@@ -240,7 +251,10 @@ def db():
         import_set(ini, conn)
 
     build_aliases(conn)
-    build_parts(conn)
+    build_piece_props(conn)
+
+    for yml in root.glob('parts/*.yml'):
+        import_part(yml, conn)
 
     conn.commit()  # call once at the end for the best performance
 

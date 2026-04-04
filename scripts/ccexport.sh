@@ -76,12 +76,9 @@ PieceImages()
 	local procs="$(nproc || echo 1)"
 	cat <<SQL | sqlite3 -tabs build/index.db | tr -d '\r' | xargs -n2 -P"$procs" cp $VERBOSE --preserve=timestamp -T
 select 'sets/' || set_num || '/' || version || '/pieces-' || type || '/' || img
-     , 'build/pieces/' || a.piece_num || '.png'
-  from pieces p
-  join canonical_piece_images
- using (piece_num, ts)
-  join aliases a
-    on p.piece_num = a.alias
+     , 'build/pieces/' || piece_num || '.png'
+  from pieces
+ where img is not null
 SQL
 
 	Info "resizing ..."
