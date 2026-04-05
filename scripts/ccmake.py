@@ -18,26 +18,6 @@ import yaml
 from txt_to_csv import Piece, canonicalize_piece_num
 
 
-TS_ALPHABET = '-_' + string.digits + string.ascii_lowercase + string.ascii_uppercase
-
-
-def encode_ts(n):
-    if n == 0:
-        return TS_ALPHABET[0]
-    result = []
-    while n:
-        result.append(TS_ALPHABET[n & 0x3F])  # n % 64
-        n >>= 6                               # n //= 64
-    return ''.join(reversed(result))
-
-
-def decode_ts(s):
-    result = 0
-    for char in s:
-        result = (result << 6) | TS_ALPHABET.index(char)  # * 64 + index
-    return result
-
-
 def index_set_version(dir: Path):
     # set_num, version = dir.parent.name, dir.name
     # print(f":: indexing {set_num}/{version} ...")
@@ -48,10 +28,7 @@ def index_set_version(dir: Path):
             with Image.open(img) as i:
                 width, height = i.size
             ts = os.stat(img).st_mtime_ns // 100
-            ts_encoded = encode_ts(ts)
-            # assert decode_ts(ts_encoded) == ts
-            ts_encoded = encode_ts(os.stat(img).st_mtime_ns // 100)
-            rows.append([img.name, width, height, ts_encoded])
+            rows.append([img.name, width, height, ts])
 
         if rows:
             csv_path = dir.joinpath(glob.replace('-', '_')).parent.with_suffix('.csv')

@@ -4,9 +4,9 @@ create table set_versions (set_num TEXT, version TEXT, num_pieces INTEGER, bom T
 create table set_version_notes (set_num TEXT, version TEXT, note TEXT);
 create table set_version_refs (set_num TEXT, version TEXT, file TEXT, spec EXT, from_ TEXT, sku TEXT);
 create table inventories (set_num TEXT, version TEXT, piece_num TEXT, quantity INTEGER);
-create table bom (set_num TEXT, version TEXT, img TEXT, width INTEGER, height INTEGER, ts TEXT);
-create table pieces_exported (set_num TEXT, version TEXT, img TEXT, width INTEGER, height INTEGER, ts TEXT);
-create table pieces_extracted (set_num TEXT, version TEXT, img TEXT, width INTEGER, height INTEGER, ts TEXT);
+create table bom (set_num TEXT, version TEXT, img TEXT, width INTEGER, height INTEGER, ts INTEGER);
+create table pieces_exported (set_num TEXT, version TEXT, img TEXT, width INTEGER, height INTEGER, ts INTEGER);
+create table pieces_extracted (set_num TEXT, version TEXT, img TEXT, width INTEGER, height INTEGER, ts INTEGER);
 -- It stores also cases where piece_num = alias. In the following views this
 -- allows to use join instead of left join and refer aliases.piece_num directly
 -- instead of using coalesce(aliases.piece_num, <table>.piece_num), which
@@ -52,15 +52,34 @@ create view canonical_piece_images as
 ;
 
 create view pieces as
+with
+    scored as (
+        select *
+            -- for exported consider only 25%+ larger w and h on avg, (1/1.25)^2=0.64
+             , width * height * case when type = 'exported' then 0.64 else 1 end score
+          from canonical_piece_images
+    ),
+    max_scores as (
+        select piece_num
+             , max(score) max_score
+          from scored
+         group by piece_num
+    ),
+    min_tss as (
+        select *
+             , min(ts) ts
+          from scored
+          join max_scores
+            on scored.piece_num = max_scores.piece_num
+           and scored.score = max_scores.max_score
+         group by scored.piece_num
+    )
     select *
       from (select distinct piece_num from canonical_inventories)
       left join piece_props
      using (piece_num)
-      left join canonical_piece_images
+      left join min_tss
      using (piece_num)
-     group by piece_num
-        -- for exported consider only 25%+ larger w and h on avg, (1/1.25)^2=0.64
-    having coalesce(max(width * height * case when type = 'exported' then 0.64 else 1 end), 1)
 ;
 
 create view ts_dupes as
