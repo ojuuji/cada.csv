@@ -65,10 +65,35 @@ class IniModel(BaseModel):
 
 
 class RefModel(IniModel):
-    file : str
-    spec : str | None = None
-    from_: str | None = Field(None, alias='from')
-    sku  : str | None = None
+    file   : str
+    quality: str
+    spec   : str | None = None
+    from_  : str = Field(alias='from')
+    sku    : str | None = None
+
+    @model_validator(mode='before')
+    @classmethod
+    def add_defaults(cls, data: dict[str, Any]) -> dict:
+        if re.match(r'\d{16}\.pdf', data.get('file', '')):
+            if 'from' in data:
+                raise ValueError("field 'from' must be omitted for N{16}.pdf files")
+            data['from'] = 'cn.doubleeagle-group.com'
+            if 'quality' in data:
+                raise ValueError("field 'quality' must be omitted for N{16}.pdf files")
+            data['quality'] = 'digital'
+        elif data.get('from', '') == 'gdrive:official':
+            if 'quality' in data:
+                raise ValueError("field 'quality' must be omitted for gdrive:official files")
+            data['quality'] = 'digital'
+        return data
+
+    @field_validator('quality')
+    @classmethod
+    def verify_quality(cls, value: Any):
+        if value not in ['digital', 'photo', 'scan']:
+            raise ValueError(f"invalid 'quality' field value: {repr(value)}")
+        return value
+
 
 
 class SetVersionModel(IniModel):
@@ -83,7 +108,7 @@ class SetVersionModel(IniModel):
     def preprocess_set_version(cls, data: dict[str, Any]) -> dict:
         refs = {}
         filtered = {}
-        global_from = {}
+        globals = {}
         ignored_keys = {'bom_dpi_forced', 'bom_force_export', 'bom_num_pages_override', 'pieces_exported',
                         'pieces_extracted', 'pieces_extracted_avg_size', 'resize_mask_when_merging',
                         'total_bom_verified', 'tried_to_vv', 'version_verified', 'voice_verified'}
@@ -94,12 +119,12 @@ class SetVersionModel(IniModel):
             elif '.pdf_' in key:
                 idx = key.find('.pdf_')
                 refs.setdefault(key[:idx + 4], {})[key[idx + 5:]] = value
-            elif key == 'from':
-                global_from = {'from': value}
+            elif key == 'from' or key == 'quality':
+                globals[key] = value
             elif key not in ignored_keys:
                 filtered[key] = value
 
-        filtered['refs'] = [{'file': key, **global_from, **value} for key, value in refs.items()]
+        filtered['refs'] = [{'file': key, **globals, **value} for key, value in refs.items()]
 
         return filtered
 
@@ -123,7 +148,7 @@ def import_set_version(ini: Path, conn: sqlite3.Connection):
                  {'set_num': set_num, 'version': version, **data})
     conn.executemany("insert into set_version_notes values (:set_num, :version, :note)",
                      [{'set_num': set_num, 'version': version, 'note': note} for note in data['notes']])
-    conn.executemany("insert into set_version_refs values (:set_num, :version, :file, :spec, :from_, :sku)",
+    conn.executemany("insert into set_version_refs values (:set_num, :version, :file, :quality, :spec, :from_, :sku)",
                      [{'set_num': set_num, 'version': version, **ref} for ref in data['refs']])
 
     for table in ['bom', 'pieces_exported', 'pieces_extracted']:

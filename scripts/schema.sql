@@ -2,7 +2,7 @@ create table sets (set_num TEXT, title TEXT, num_pieces INTEGER);
 create table set_notes (set_num TEXT, note TEXT);
 create table set_versions (set_num TEXT, version TEXT, num_pieces INTEGER, bom TEXT, has_w INTEGER);
 create table set_version_notes (set_num TEXT, version TEXT, note TEXT);
-create table set_version_refs (set_num TEXT, version TEXT, file TEXT, spec EXT, from_ TEXT, sku TEXT);
+create table set_version_refs (set_num TEXT, version TEXT, file TEXT, quality TEXT, spec EXT, from_ TEXT, sku TEXT);
 create table inventories (set_num TEXT, version TEXT, piece_num TEXT, quantity INTEGER);
 create table bom (set_num TEXT, version TEXT, img TEXT, width INTEGER, height INTEGER, ts INTEGER);
 create table pieces_exported (set_num TEXT, version TEXT, img TEXT, width INTEGER, height INTEGER, ts INTEGER);
@@ -106,10 +106,11 @@ with
             version,
             json_group_array(
                 json_object(
-                    'file', file,
-                    'spec', spec,
-                    'from', from_,
-                    'sku' , sku
+                    'file'   , file,
+                    'quality', quality,
+                    'spec'   , spec,
+                    'from'   , from_,
+                    'sku'    , sku
                 )
                 order by
                     spec, file
