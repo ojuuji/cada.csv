@@ -8,10 +8,11 @@
 #%   inventories      :: export inventories.csv
 #%   aliases          :: export aliases.csv
 #%   pieces           :: export pieces.csv
-#%   piece-images     :: collect piece images
 #%   jekyll-sets      :: export Jekyll _data/sets.json
 #%   jekyll-pieces    :: export Jekyll _data/pieces.json
 #%   jekyll-parts     :: export Jekyll _data/parts.json
+#%   all              :: export all the above
+#%   piece-images     :: collect piece images
 #%
 
 source "$(dirname "$BASH_SOURCE")/common.sh" || exit 1
@@ -25,6 +26,17 @@ select *
  where piece_num != alias
  order by piece_num, alias
 EOF
+}
+
+All()
+{
+	Sets
+	Inventories
+	Aliases
+	Pieces
+	JekyllSets
+	JekyllPieces
+	JekyllParts
 }
 
 Inventories()
@@ -118,7 +130,7 @@ COMMANDS=()
 
 while [[ $# -gt 0 ]]; do
 	case "$1" in
-		aliases|inventories|jekyll-parts|jekyll-pieces|jekyll-sets|pieces|piece-images|sets)
+		aliases|all|inventories|jekyll-parts|jekyll-pieces|jekyll-sets|pieces|piece-images|sets)
 			COMMANDS+=("$1")
 			shift
 			;;
