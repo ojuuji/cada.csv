@@ -82,7 +82,8 @@ PieceImages()
 {
 	Info "collecting original piece images ..."
 
-	rm -rf build/pieces
+	rm -rf build/pieces-prev
+	[[ -e build/pieces ]] && mv $VERBOSE build/pieces build/pieces-prev
 	mkdir $VERBOSE build/pieces
 
 	local procs="$(nproc || echo 1)"
