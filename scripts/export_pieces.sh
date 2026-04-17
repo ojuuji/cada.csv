@@ -81,7 +81,7 @@ ActionThresh()
 
 	Info "applying threshold..."
 	cp -r --no-preserve=mode "$srcdir" pieces-exported-thresh
-	RunMagick mogrify -channel A -fx "u <= 0.05 ? 0 : u >= 0.95 ? 1 : u" +channel pieces-exported-thresh/*.png
+	RunMagick mogrify -channel A -fx "u <= 0.05 ? 0 : u >= 0.95 ? 1 : u" pieces-exported-thresh/*.png
 
 	Info "highlighting edges..."
 	cp -r pieces-exported-thresh pieces-exported-thresh-hl
