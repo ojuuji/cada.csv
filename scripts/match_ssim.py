@@ -183,10 +183,15 @@ def find_best_match(extracted_name, extracted_img, exported, flags):
 
 
 def match(dir, flags):
-    exported_compare_dir = os.path.join(dir, "pieces-exported-trimmed-sharp-renamed")
-    exported_dir = os.path.join(dir, "pieces-exported")
+    exported_compare_dir = os.path.join(dir, "pieces-extracted-match_ssim")
+    if os.path.exists(exported_compare_dir):
+        exported_dir = exported_compare_dir
+        extracted_compare_dir = os.path.join(dir, "pieces-extracted-trimmed")
+    else:
+        exported_dir = os.path.join(dir, "pieces-exported")
+        exported_compare_dir = os.path.join(dir, "pieces-exported-trimmed-sharp-renamed")
+        extracted_compare_dir = os.path.join(dir, "pieces-extracted-trimmed-sharp")
 
-    extracted_compare_dir = os.path.join(dir, "pieces-extracted-trimmed-sharp")
     extracted_dir = os.path.join(dir, "pieces-extracted-trimmed")
 
     output_dir = os.path.join(dir, "pieces-extracted")

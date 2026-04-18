@@ -1,7 +1,8 @@
 #! /bin/bash
 
 #%
-#% usage: $ME [--reset] extract|merge|trim <dir>...
+#% usage: $ME [--reset] extract|merge|waifu2x|trim|rename|all <dir>...
+#%        where 'all' means 'waifu2x' -> 'trim' i.e. all actions not requiring manual review
 #%
 
 source "$(dirname "$BASH_SOURCE")/common.sh" || exit 1
@@ -94,10 +95,32 @@ ActionMerge()
 	done < <(ls "$orig_dir/" | xargs -n2)
 }
 
+ActionRename()
+{
+	local dir=pieces-extracted
+	test -d "$dir" || Die "directory $dir not found"
+
+	shopt -s nullglob
+	local files=("$dir"/*-exported.png)
+
+	if [[ "${#files[@]}" -eq 0 ]]; then
+		echo "skipped (no *-exported.png files)"
+		return
+	fi
+
+	echo renaming...
+
+	rm -f "${files[@]}"
+
+	local file
+	for file in "$dir"/*_p-???.png; do
+		mv "$file" "${file%_*}.png"
+	done
+}
+
 ActionTrim()
 {
-	local dir=pieces-extracted-merged-edited
-	test -d "$dir" || dir=pieces-extracted-merged
+	local dir=pieces-extracted-waifu2x
 	test -d "$dir" || Die "directory $dir not found"
 
 	if [[ -d pieces-extracted-trimmed || -d pieces-extracted-trimmed-sharp ]]; then
@@ -124,6 +147,31 @@ ActionTrim()
 	fi
 }
 
+ActionWaifu2x()
+{
+	local dir=pieces-extracted-merged-edited
+	test -d "$dir" || dir=pieces-extracted-merged
+	test -d "$dir" || Die "directory $dir not found"
+
+	if [[ -d pieces-extracted-waifu2x ]]; then
+		if [[ "$RESET" -eq 0 ]]; then
+			echo skipped
+			return
+		fi
+		rm -rf pieces-extracted-waifu2x
+	fi
+
+	echo applying...
+
+	mkdir -p pieces-extracted-waifu2x
+	find "$dir" -type f > pieces-extracted-waifu2x.txt
+
+	local python=python
+	which python3 &> /dev/null && python=python3
+	$python -m waifu2x.cli -i pieces-extracted-waifu2x.txt -o pieces-extracted-waifu2x --method noise --style art_scan --noise-level 1
+	rm -f pieces-extracted-waifu2x.txt
+}
+
 if [[ $# -eq 2 && "$1" == "inner-trim" ]]; then
 	TrimPiece "$2"
 	exit $?
@@ -134,7 +182,7 @@ RESET=0
 
 while [[ $# -gt 0 ]]; do
 	case "$1" in
-		extract|merge|trim)
+		all|extract|merge|rename|trim|waifu2x)
 			ACTION="$1"
 			shift
 			;;
@@ -161,9 +209,30 @@ for DIR in "$@"; do
 	pushd "$DIR" > /dev/null
 
 	case "$ACTION" in
-		extract) ActionExtract;;
-		merge)   ActionMerge;;
-		trim)    ActionTrim;;
+		extract|merge|rename|trim|waifu2x)
+			printf "%-7s " "$ACTION"
+			;;&
+		extract)
+			ActionExtract
+			;;
+		merge)
+			ActionMerge
+			;;
+		rename)
+			ActionRename
+			;;
+		trim)
+			ActionTrim
+			;;
+		waifu2x)
+			ActionWaifu2x
+			;;
+		all)
+			printf "%-7s " "waifu2x"
+			ActionWaifu2x
+			printf ":: %-10s %-7s " "$DIR" "trim"
+			ActionTrim
+			;;
 	esac
 
 	popd > /dev/null
