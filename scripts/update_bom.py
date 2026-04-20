@@ -1,6 +1,8 @@
 #! /bin/env python
 
 import argparse
+from concurrent.futures import ProcessPoolExecutor
+from functools import partial
 import math
 import shutil
 import statistics
@@ -8,12 +10,14 @@ import fitz
 from pathlib import Path
 from PIL import Image
 import re
+import subprocess
+import sys
 from tabulate import tabulate
 
 from common import read_ini
 
 
-def export_bom_page(page: fitz.Page, dpi: int, dst: Path, verbose: bool):
+def render_bom_page(page: fitz.Page, dpi: int, dst: Path, verbose: bool):
     # Calculate exact pixel dimensions at target DPI
     exact_w = page.rect.width * dpi / 72
     exact_h = page.rect.height * dpi / 72
@@ -103,13 +107,13 @@ def calc_dpi(dpi_values: list[float]) -> int:
     raise ValueError(f"unexpected dpi mean value: {mean}")
 
 
-def export_bom(doc: fitz.Document, pages: range, dpi: int, clip: tuple | None, bom: Path, verbose: bool):
+def render_bom(doc: fitz.Document, pages: range, dpi: int, clip: tuple | None, bom: Path, verbose: bool):
     page_digits = len(str(pages[-1]))
 
     for page_num in pages:
         page = doc[page_num - 1]
         png = bom / f'p{page_num:0{page_digits}d}-{dpi}dpi.png'
-        export_bom_page(page, dpi, png, verbose)
+        render_bom_page(page, dpi, png, verbose)
         if clip is not None:
             img = Image.open(png)
             cropped = img.crop(clip)
@@ -140,22 +144,15 @@ def extract_bom(doc: fitz.Document, pages: range, bom: Path):
         path.write_bytes(data['image'])
 
 
-def process_dir(path: Path, reset: bool, verbose: bool):
-    print(f":: processing {path.as_posix()}")
+out_dirs = {
+    'export': 'bom-original',
+    'waifu2x': 'bom-waifu2x',
+    'finish': 'bom',
+}
 
-    config = read_ini(path / 'info.ini')
+
+def do_export(path: Path, config: dict, verbose: bool):
     spec = config['bom']
-    if spec == 'n/a':
-        print(":: skipped (bom=n/a)")
-        return
-
-    bom = path / 'bom'
-    if bom.exists():
-        if not args.reset:
-            print(":: skipped (bom already exists)")
-            return
-        shutil.rmtree(bom)
-
     match = re.fullmatch(r'(.+\.pdf)\[(\d+)(?:-(\d+))?\]', spec)
     if not match:
         raise ValueError(f"invalid BOM spec: {spec}")
@@ -164,6 +161,7 @@ def process_dir(path: Path, reset: bool, verbose: bool):
 
     doc = fitz.open(path / pdf)
     images = [img for page_num in pages for img in collect_images(doc[page_num - 1], verbose)]
+    bom = path / out_dirs['export']
 
     if config.get('pieces_extracted', '0') == 'n/a' and '1' != config.get('bom_force_export', '0'):
         extract_bom(doc, pages, bom)
@@ -176,30 +174,101 @@ def process_dir(path: Path, reset: bool, verbose: bool):
             if not match:
                 raise ValueError(f"invalid bom_clip value: {clip_spec}")
             clip = (int(match.group(1)), int(match.group(2)), int(match.group(3)), int(match.group(4)))
-        export_bom(doc, pages, dpi, clip, bom, args.verbose)
+        render_bom(doc, pages, dpi, clip, bom, verbose)
 
     report = bom / 'images.txt'
     headers=["page", "xref", "smask", "width", "height", "color", "enc", "x_dpi", "y_dpi"]
     report.write_text(tabulate(images, headers=headers, floatfmt='.0f'))
 
 
+def do_waifu2x(path: Path):
+    source = path.joinpath(out_dirs['export'])
+    if not source.exists():
+        raise ValueError(f"source directory {repr(source)} does not exist")
+
+    target = path / out_dirs['waifu2x']
+    target_list = target.with_suffix('.txt')
+    target_list.write_text('\n'.join(img.as_posix() for img in source.glob('p*')))
+
+    subprocess.run([sys.executable, '-m', 'waifu2x.cli', '-i', target_list, '-o', target, '--method', 'noise', '--style', 'art_scan', '--noise-level', '1'])
+    target_list.unlink()
+
+
+def do_finish(path: Path):
+    source = path / out_dirs['waifu2x']
+    if not source.exists():
+        raise ValueError(f"source directory {repr(source)} does not exist")
+
+    target = path / out_dirs['finish']
+    target.mkdir()
+    for img in source.glob('p*'):
+        shutil.copy2(img, target / img.name)
+
+
+def process_dir(path: Path, command: str, reset: bool, verbose: bool):
+    try:
+        print(f":: {command} {path.as_posix()}")
+
+        config = read_ini(path / 'info.ini')
+        spec = config['bom']
+        if spec == 'n/a':
+            print(":: skipped (bom=n/a)")
+            return
+
+        if command == 'all':
+            process_dir(path, 'export', reset, verbose)
+            process_dir(path, 'waifu2x', reset, verbose)
+            process_dir(path, 'finish', reset, verbose)
+            return
+
+        out_dir = path / out_dirs[command]
+        if out_dir.exists():
+            if not reset:
+                print(f":: skipped ({out_dirs[command]} already exists)")
+                return
+            shutil.rmtree(out_dir)
+
+        if command == 'export':
+            do_export(path, config, verbose)
+        elif command == 'waifu2x':
+            do_waifu2x(path)
+        elif command == 'finish':
+            do_finish(path)
+
+    except Exception as e:
+        raise ValueError(f"error processing {path}") from e
+
+
 class Args(argparse.Namespace):
-    dirs   : list[Path]
-    reset  : bool = False
-    verbose: bool = False
+    command : str
+    dirs    : list[Path]
+    parallel: bool = False
+    reset   : bool = False
+    verbose : bool = False
 
 
 if __name__ == '__main__':
-    parser = argparse.ArgumentParser(description="update bom directory", add_help=False)
+    parser = argparse.ArgumentParser(description="prepare bom images", add_help=False)
+    parser.add_argument('--parallel', action='store_true', help="parallelize execution")
     parser.add_argument('--reset', action='store_true', help="remove existing bom directory")
     parser.add_argument('--verbose', action='store_true', help="print additional info")
-    parser.add_argument('dirs', type=Path, nargs='+', metavar='dir', help="directory of the set")
+
+    subparsers = parser.add_subparsers(dest='command')
+    export_parser = subparsers.add_parser('export')
+    waifu2x_parser = subparsers.add_parser('waifu2x')
+    finish_parser = subparsers.add_parser('finish')
+    all_parser = subparsers.add_parser('all')
+    for subparser in subparsers.choices.values():
+        subparser.add_argument('dirs', type=Path, nargs='+', metavar='dir', help="directory of the set")
+
     args = parser.parse_args(namespace=Args())
 
-    for path in args.dirs:
-        try:
-            process_dir(path, args.reset, args.verbose)
-        except Exception as e:
-            raise ValueError(f"error processing {path}") from e
+    if args.parallel:
+        with ProcessPoolExecutor() as executor:
+            fn = partial(process_dir, command=args.command, reset=args.reset, verbose=args.verbose)
+            list(executor.map(fn, args.dirs))
+    else:
+        for path in args.dirs:
+            process_dir(path, args.command, args.reset, args.verbose)
 
     print(":: done")
