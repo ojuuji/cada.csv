@@ -9,7 +9,7 @@ source "$(dirname "$BASH_SOURCE")/common.sh" || exit 1
 Strip()
 {
 	local files=()
-	readarray -t files < <(find . -name '*.png' -o -name '*.jpg' -o -name '*.jpeg' -o -name '*.webp')
+	readarray -t files < <(find . "${FIND_ARGS[@]}")
 
 	local i
 	for ((i=0; i < ${#files[@]}; i+=STEP)); do
@@ -37,9 +37,10 @@ which exiftool > /dev/null
 
 STEP=500
 NUM_PROCS="${NUM_PROCS:-$(nproc || echo 1)}"
+FIND_ARGS=(-name '*.png' -o -name '*.jpg' -o -name '*.jpeg' -o -name '*.jp2' -o -name '*.jpx' -o -name '*.webp')
 
 if [[ "$NUM_PROCS" -gt 1 ]]; then
-	find "$@" \( -name '*.png' -o -name '*.jpg' -o -name '*.jpeg' -o -name '*.webp' \) -print0 | xargs -0 -n$STEP -P"$NUM_PROCS" exiftool -overwrite_original -all=
+	find "$@" \( "${FIND_ARGS[@]}" \) -print0 | xargs -0 -n$STEP -P"$NUM_PROCS" exiftool -overwrite_original -all=
 	exit
 fi
 

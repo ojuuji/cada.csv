@@ -2,7 +2,6 @@
 
 import argparse
 from concurrent.futures import ProcessPoolExecutor
-from configparser import ConfigParser
 import csv
 import os
 from pathlib import Path
@@ -10,11 +9,11 @@ from PIL import Image
 from pydantic import BaseModel, Field, field_validator, model_validator
 import re
 import sqlite3
-import string
 import sys
 from typing import Any
 import yaml
 
+from common import read_ini
 from txt_to_csv import Piece, canonicalize_piece_num
 
 
@@ -109,7 +108,7 @@ class SetVersionModel(IniModel):
         refs = {}
         filtered = {}
         globals = {}
-        ignored_keys = {'bom_dpi_forced', 'bom_force_export', 'bom_num_pages_override', 'pieces_exported',
+        ignored_keys = {'bom_clip', 'bom_dpi_forced', 'bom_force_export', 'pieces_exported',
                         'pieces_extracted', 'pieces_extracted_avg_size', 'resize_mask_when_merging',
                         'total_bom_verified', 'tried_to_vv', 'version_verified', 'voice_verified'}
 
@@ -138,9 +137,7 @@ def read_csv(path: Path):
 def import_set_version(ini: Path, conn: sqlite3.Connection):
     set_num, version = ini.parent.parent.name, ini.parent.name
     try:
-        config = ConfigParser(interpolation=None)
-        config.read_string(f'[root]\n{ini.read_text(encoding='utf-8')}')
-        data = SetVersionModel.model_validate(dict(config['root'])).model_dump()
+        data = SetVersionModel.model_validate(read_ini(ini)).model_dump()
     except Exception as e:
         raise ValueError(f"failed to import set version {set_num}/{version}") from e
 
@@ -177,9 +174,7 @@ class SetModel(IniModel):
 def import_set(ini: Path, conn: sqlite3.Connection):
     set_num = ini.parent.name
     try:
-        config = ConfigParser(interpolation=None)
-        config.read_string(f'[root]\n{ini.read_text(encoding='utf-8')}')
-        set = SetModel.model_validate(dict(config['root']))
+        set = SetModel.model_validate(read_ini(ini))
     except Exception as e:
         raise ValueError(f"failed to import set {set_num}") from e
 
