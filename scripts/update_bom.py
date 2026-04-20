@@ -129,7 +129,7 @@ def extract_bom(doc: fitz.Document, pages: range, bom: Path):
         if data['ext'] == 'jpx':
             # Unsupported by major browsers so convert to png
             img = fitz.Pixmap(data['image'])
-            if img.colorspace.n > 3:
+            if img.colorspace and img.colorspace.n > 3:
                 img = fitz.Pixmap(fitz.csRGB, img)
             data['image'] = img.tobytes()
             path = bom / f'p{page_num:0{page_digits}d}-ext.png'
