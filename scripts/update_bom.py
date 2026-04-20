@@ -253,7 +253,7 @@ if __name__ == '__main__':
     parser.add_argument('--reset', action='store_true', help="remove existing bom directory")
     parser.add_argument('--verbose', action='store_true', help="print additional info")
 
-    subparsers = parser.add_subparsers(dest='command')
+    subparsers = parser.add_subparsers(dest='command', required=True)
     export_parser = subparsers.add_parser('export')
     waifu2x_parser = subparsers.add_parser('waifu2x')
     finish_parser = subparsers.add_parser('finish')
