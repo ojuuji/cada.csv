@@ -108,7 +108,7 @@ class SetVersionModel(IniModel):
         refs = {}
         filtered = {}
         globals = {}
-        ignored_keys = {'bom_clip', 'bom_dpi_forced', 'bom_force_export', 'pieces_exported',
+        ignored_keys = {'bom_clip', 'bom_dpi_forced', 'bom_force_export', 'bom_waifu2x', 'pieces_exported',
                         'pieces_extracted', 'pieces_extracted_avg_size', 'resize_mask_when_merging',
                         'total_bom_verified', 'tried_to_vv', 'version_verified', 'voice_verified'}
 

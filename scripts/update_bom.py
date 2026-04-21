@@ -183,7 +183,7 @@ def do_export(path: Path, config: dict, verbose: bool):
     report.write_text(tabulate(images, headers=headers, floatfmt='.0f'))
 
 
-def do_waifu2x(path: Path):
+def do_waifu2x(path: Path, config: dict):
     source = path.joinpath(out_dirs['export'])
     if not source.exists():
         raise ValueError(f"source directory {repr(source)} does not exist")
@@ -192,7 +192,8 @@ def do_waifu2x(path: Path):
     target_list = target.with_suffix('.txt')
     target_list.write_text('\n'.join(img.as_posix() for img in source.glob('p*')))
 
-    subprocess.run([sys.executable, '-m', 'waifu2x.cli', '-i', target_list, '-o', target, '--method', 'noise', '--style', 'art_scan', '--noise-level', '1'])
+    subprocess.run([sys.executable, '-m', 'waifu2x.cli', '-i', target_list, '-o', target, '--method', 'noise',
+                    '--style', 'art_scan', '--noise-level', config.get('bom_waifu2x', '1')])
     target_list.unlink()
 
 
@@ -233,7 +234,7 @@ def process_dir(path: Path, command: str, reset: bool, verbose: bool):
         if command == 'export':
             do_export(path, config, verbose)
         elif command == 'waifu2x':
-            do_waifu2x(path)
+            do_waifu2x(path, config)
         elif command == 'finish':
             do_finish(path)
 
