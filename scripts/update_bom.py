@@ -130,8 +130,10 @@ def extract_bom(doc: fitz.Document, pages: range, bom: Path):
             raise ValueError(f"expected single image to extract but found {len(images)}")
 
         data = doc.extract_image(images[0][0])
-        if data['ext'] == 'jpx':
-            # Unsupported by major browsers so convert to png
+        # Prefer the original format unless it causes problems:
+        #   - jpx is unsupported by major browsers
+        #   - cmyk causes color issues in Pillow while fitz handles this well
+        if data['ext'] == 'jpx' or data['cs-name'] == 'DeviceCMYK':
             img = fitz.Pixmap(data['image'])
             if img.colorspace and img.colorspace.n > 3:
                 img = fitz.Pixmap(fitz.csRGB, img)
