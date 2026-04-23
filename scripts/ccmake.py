@@ -13,9 +13,7 @@ import sys
 from typing import Any
 import yaml
 
-from common import read_ini
-
-from txt_to_csv import Piece, canonicalize_piece_num
+from common import canonicalize_piece_num, Piece, read_ini
 
 
 def index_set_version(dir: Path):

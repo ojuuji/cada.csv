@@ -8,5 +8,6 @@ ignore = ["E203"]
 
 [lint.isort]
 force-sort-within-sections = true
+order-by-type = false
 no-sections = true
-forced-separate = ["common", "txt_to_csv"]
+forced-separate = ["common"]
