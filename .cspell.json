@@ -1,8 +1,8 @@
 {
 	"words": [
-		"birefnet",
 		"bria",
 		"cada",
+		"charliermarsh",
 		"chunksize",
 		"colorspace",
 		"decadastore",
@@ -24,6 +24,7 @@
 		"imgwh",
 		"imshow",
 		"inaxes",
+		"isort",
 		"LANCZOS",
 		"linalg",
 		"magick",

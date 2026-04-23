@@ -1,4 +1,4 @@
-#! /bin/env python
+#! /bin/env python3
 
 import argparse
 from concurrent.futures import ThreadPoolExecutor
@@ -11,10 +11,9 @@ import shutil
 import sqlite3
 import subprocess
 
-
 ROOT = Path(__file__).parent.parent
-CDN_URL="https://cdn.cadacsv.com"
-IMG_SIZE=(85, 85)
+CDN_URL = "https://cdn.cadacsv.com"
+IMG_SIZE = (85, 85)
 
 
 def export_csv(name: str, sql: str, conn: sqlite3.Connection):

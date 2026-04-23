@@ -1,0 +1,12 @@
+preview = true
+line-length = 120
+target-version = "py312"
+
+[lint]
+select = ["E", "F", "W", "I", "N", "UP"]
+ignore = ["E203"]
+
+[lint.isort]
+force-sort-within-sections = true
+no-sections = true
+forced-separate = ["common", "txt_to_csv"]

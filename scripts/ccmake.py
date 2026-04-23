@@ -1,4 +1,4 @@
-#! /bin/env python
+#! /bin/env python3
 
 import argparse
 from concurrent.futures import ProcessPoolExecutor
@@ -14,6 +14,7 @@ from typing import Any
 import yaml
 
 from common import read_ini
+
 from txt_to_csv import Piece, canonicalize_piece_num
 
 
@@ -92,7 +93,6 @@ class RefModel(IniModel):
         if value not in ['digital', 'photo', 'scan']:
             raise ValueError(f"invalid 'quality' field value: {repr(value)}")
         return value
-
 
 
 class SetVersionModel(IniModel):
@@ -185,12 +185,12 @@ def import_set(ini: Path, conn: sqlite3.Connection):
 
 
 def build_aliases(conn: sqlite3.Connection):
-    SQL_PIECES = """
+    sql_pieces = """
 select set_num, version, piece_num
   from inventories
  group by piece_num
 """
-    for set_num, version, piece_num in conn.execute(SQL_PIECES).fetchall():
+    for set_num, version, piece_num in conn.execute(sql_pieces).fetchall():
         canonical = canonicalize_piece_num(Piece(piece_num, set_num, version))
         # Insert even if piece_num == alias. See details in the aliases table
         # declaration in schema.sql
@@ -215,12 +215,12 @@ def extract_part_num(piece_num: str):
 
 
 def build_piece_props(conn: sqlite3.Connection):
-    SQL_CANONICAL_PIECES = """
+    sql_canonical_pieces = """
 select piece_num
   from canonical_inventories
  group by piece_num
 """
-    for piece_num, in conn.execute(SQL_CANONICAL_PIECES).fetchall():
+    for piece_num, in conn.execute(sql_canonical_pieces).fetchall():
         if part_num := extract_part_num(piece_num):
             conn.execute("insert into piece_props (piece_num, part_num) values (?, ?)", (piece_num, part_num))
 

@@ -1,4 +1,4 @@
-#! /bin/env python
+#! /bin/env python3
 
 import argparse
 from pathlib import Path
@@ -6,7 +6,6 @@ from PIL import Image
 import re
 
 from common import Config, read_ini
-
 
 AVG_SIZE_KEY = 'pieces_extracted_avg_size'
 
@@ -28,11 +27,13 @@ def update_avg_size(ini: Path, config: Config):
         count = count + 1
 
     config[AVG_SIZE_KEY] = f'{w_sum // count}x{h_sum // count}'
-    print(f":: calculated avg. size for {str(pieces_dir.relative_to(pieces_dir.parents[2])):41}: {config[AVG_SIZE_KEY]}")
+    short_name = str(pieces_dir.relative_to(pieces_dir.parents[2]))
+    print(f":: calculated avg. size for {short_name:41}: {config[AVG_SIZE_KEY]}")
 
     lines = [line for line in ini.read_text(encoding='utf-8').splitlines() if not line.startswith(f'{AVG_SIZE_KEY}=')]
     lines.append(f'{AVG_SIZE_KEY}={config[AVG_SIZE_KEY]}')
-    ini.write_text('\n'.join(sorted(lines, key=lambda s: s.split('=')[0].casefold())) + '\n', newline='\n', encoding='utf-8')
+    data = '\n'.join(sorted(lines, key=lambda s: s.split('=')[0].casefold())) + '\n'
+    ini.write_text(data, newline='\n', encoding='utf-8')
 
 
 class Args(argparse.Namespace):
@@ -42,7 +43,7 @@ class Args(argparse.Namespace):
 
 
 if __name__ == '__main__':
-    parser = argparse.ArgumentParser(description="list sets having the largest not yet extracted images", add_help=False)
+    parser = argparse.ArgumentParser(description="list sets with the largest not yet extracted images", add_help=False)
     parser.add_argument('--reindex', action='store_true', help=f"reset {AVG_SIZE_KEY}")
     parser.add_argument('--count', type=int, default=5, help="number of sets to list")
     subparsers = parser.add_subparsers(dest='command', required=True)

@@ -1,4 +1,4 @@
-#! /bin/env python
+#! /bin/env python3
 
 import argparse
 import matplotlib
@@ -53,8 +53,8 @@ def must_ask(scores):
 
 
 def show_chunk(extracted_img, scores, rows, columns, next, prev):
-    NEXT_IDX = -1
-    PREV_IDX = -2
+    next_idx = -1
+    prev_idx = -2
 
     rows += 1
     fig, axes = pyplot.subplots(rows, columns, figsize=(15, 11))
@@ -68,7 +68,7 @@ def show_chunk(extracted_img, scores, rows, columns, next, prev):
     ax_prev = pyplot.subplot2grid((rows, columns), (0, columns // 3), colspan=columns // 3)
     if prev > 0:
         ax_prev.set_title(f"Prev ({prev} images)")
-        indexes[ax_prev] = PREV_IDX
+        indexes[ax_prev] = prev_idx
     else:
         ax_prev.set_title("No prev images")
         ax_prev.axis("off")
@@ -76,7 +76,7 @@ def show_chunk(extracted_img, scores, rows, columns, next, prev):
     ax_next = pyplot.subplot2grid((rows, columns), (0, 2 * (columns // 3)), colspan=columns // 3)
     if next > 0:
         ax_next.set_title(f"Next ({next} image{'' if 1 == next else 's'})")
-        indexes[ax_next] = NEXT_IDX
+        indexes[ax_next] = next_idx
     else:
         ax_next.set_title("No next images")
         ax_next.axis("off")
@@ -84,13 +84,13 @@ def show_chunk(extracted_img, scores, rows, columns, next, prev):
     i = 1
     for score in scores:
         x, y = (i - 1) // columns + 1, (i - 1) % columns
-        axes[x, y].imshow(score['img'])
+        axes[x, y].imshow(score['img'])  # type: ignore
         details = f"{score['score']:.3f} ({score['ssim_score']:.3f}/{score['color_diff']:.3f})"
-        axes[x, y].set_title(f"#{i}: {details}")
-        indexes[axes[x, y]] = i
+        axes[x, y].set_title(f"#{i}: {details}")  # type: ignore
+        indexes[axes[x, y]] = i  # type: ignore
         i = i + 1
 
-    for ax in axes.flat:
+    for ax in axes.flat:  # type: ignore
         ax.axis("off")
 
     selected = 0
@@ -104,7 +104,7 @@ def show_chunk(extracted_img, scores, rows, columns, next, prev):
     fig.canvas.mpl_connect("button_press_event", on_click)
 
     manager = pyplot.get_current_fig_manager()
-    manager.window.wm_geometry("+400+0")
+    manager.window.wm_geometry("+400+0")  # type: ignore
 
     pyplot.tight_layout()
     pyplot.show()
@@ -112,7 +112,7 @@ def show_chunk(extracted_img, scores, rows, columns, next, prev):
     if 0 < selected <= len(scores):
         return scores[selected - 1]["name"], scores[selected - 1]["ssim_score"], 0
 
-    return None, -1, 1 if selected == NEXT_IDX else -1 if selected == PREV_IDX else 0
+    return None, -1, 1 if selected == next_idx else -1 if selected == prev_idx else 0
 
 
 def ask(extracted_img, scores):
@@ -153,7 +153,7 @@ def find_best_match(extracted_name, extracted_img, exported, flags):
         for name, exported_data in exported.items():
             exported_img = exported_data["img"]
             if second_pass or size_is_similar(exported_img, extracted_img):
-                img = extracted_img.resize(exported_img.size, Image.LANCZOS)
+                img = extracted_img.resize(exported_img.size, Image.LANCZOS)  # type: ignore
                 ssim_score, color_diff, score = calc_scores(exported_img, img)
                 scores.append({
                     "ssim_score": ssim_score,

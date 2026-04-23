@@ -1,15 +1,15 @@
-#! /bin/env python
+#! /bin/env python3
 
 import argparse
 from concurrent.futures import ProcessPoolExecutor
+import fitz
 from functools import partial
 import math
-import shutil
-import statistics
-import fitz
 from pathlib import Path
 from PIL import Image
 import re
+import shutil
+import statistics
 import subprocess
 import sys
 from tabulate import tabulate
@@ -179,7 +179,7 @@ def do_export(path: Path, config: dict, verbose: bool):
         render_bom(doc, pages, dpi, clip, bom, verbose)
 
     report = bom / 'images.txt'
-    headers=["page", "xref", "smask", "width", "height", "color", "enc", "x_dpi", "y_dpi"]
+    headers = ["page", "xref", "smask", "width", "height", "color", "enc", "x_dpi", "y_dpi"]
     report.write_text(tabulate(images, headers=headers, floatfmt='.0f'))
 
 

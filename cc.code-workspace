@@ -31,6 +31,9 @@
 		"[liquid]": {
 			"editor.wordWrap": "on"
 		},
+		"[python]": {
+			"editor.defaultFormatter": "charliermarsh.ruff"
+		},
 		"[ruby]": {
 			"editor.formatOnSave": false
 		},

@@ -1,4 +1,4 @@
-#! /bin/env python
+#! /bin/env python3
 
 import argparse
 from pathlib import Path
@@ -59,7 +59,7 @@ PIECE_NUM_FORMATS = [
     PieceFormat(r'204RC000\d{6}'),
     # Pieces in sets for 3+ yo
     PieceFormat(r'(20[25]R)?D[A-Z]\d{8}'),
-    ################## Individual pieces ##################
+    # ================ Individual pieces ==================
     # Belt
     PieceFormat(r'(C61009|C81021|C81022|C81052|C81053|C81054)/.*/414AR000M820001', match_full=True),
     # Optical sight

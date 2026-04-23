@@ -7,7 +7,6 @@ from typing import Any
 
 from common import read_ini
 
-
 SetVersion = tuple[Path, dict[str, Any]]
 SetInventory = tuple[Path, list[str]]
 
