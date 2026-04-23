@@ -12,7 +12,9 @@ AVG_SIZE_KEY = 'pieces_extracted_avg_size'
 
 
 def update_avg_size(ini: Path, config: Config):
-    pieces_dir = ini.with_name('pieces-extracted-merged')
+    pieces_dir = ini.with_name('pieces-extracted-merged-edited')
+    if not pieces_dir.exists():
+        pieces_dir = ini.with_name('pieces-extracted-merged')
     if not pieces_dir.exists():
         return
 
