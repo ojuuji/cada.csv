@@ -189,12 +189,19 @@ def do_waifu2x(path: Path, config: dict):
         raise ValueError(f"source directory {repr(source)} does not exist")
 
     target = path / out_dirs['waifu2x']
-    target_list = target.with_suffix('.txt')
-    target_list.write_text('\n'.join(img.as_posix() for img in source.glob('p*')))
+    noise_level = config.get('bom_waifu2x', '1')
 
-    subprocess.run([sys.executable, '-m', 'waifu2x.cli', '-i', target_list, '-o', target, '--method', 'noise',
-                    '--style', 'art_scan', '--noise-level', config.get('bom_waifu2x', '1')])
-    target_list.unlink()
+    if noise_level == '0':
+        target.mkdir()
+        for img in source.glob('p*'):
+            shutil.copy(img, target / img.name)
+    else:
+        target_list = target.with_suffix('.txt')
+        target_list.write_text('\n'.join(img.as_posix() for img in source.glob('p*')))
+
+        subprocess.run([sys.executable, '-m', 'waifu2x.cli', '-i', target_list, '-o', target,
+                        '--method', 'noise', '--style', 'art_scan', '--noise-level', noise_level])
+        target_list.unlink()
 
 
 def do_finish(path: Path):
