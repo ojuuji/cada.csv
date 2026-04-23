@@ -46,10 +46,14 @@ ActionThresh()
 	shopt -s nullglob
 
 	local dir srcdir=
-	for dir in pieces-exported-rembg-*-edited; do
-		test -z "$srcdir" || Die "multiple rembg-*-edited directories: $srcdir, $dir"
-		srcdir="$dir"
-	done
+	[[ -d pieces-exported-waifu2x ]] && srcdir=pieces-exported-waifu2x
+
+	if [[ -z "$srcdir" ]]; then
+		for dir in pieces-exported-rembg-*-edited; do
+			test -z "$srcdir" || Die "multiple rembg-*-edited directories: $srcdir, $dir"
+			srcdir="$dir"
+		done
+	fi
 
 	if [[ -z "$srcdir" ]]; then
 		for dir in pieces-exported-rembg-*; do

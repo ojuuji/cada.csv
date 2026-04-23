@@ -85,7 +85,7 @@ select piece_num
 
 def resize_image(src: Path, dst_dir: Path):
     with Image.open(src) as img:
-        img.thumbnail(IMG_SIZE, Image.HAMMING)
+        img.thumbnail(IMG_SIZE, Image.HAMMING)  # type: ignore
         result = Image.new('RGBA', IMG_SIZE, (0, 0, 0, 0))
         offset = ((IMG_SIZE[0] - img.width) // 2, (IMG_SIZE[1] - img.height) // 2)
         result.paste(img, offset)
