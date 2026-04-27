@@ -1,9 +1,21 @@
+import argparse
+from collections.abc import Callable
+from concurrent.futures import ProcessPoolExecutor
 from configparser import ConfigParser
+import inspect
 from pathlib import Path
 import re
+import shutil
 from typing import Any, NamedTuple
 
 Config = dict[str, Any]
+
+
+class Bom(NamedTuple):
+    pdf       : str
+    pages     : range
+    dpi_forced: int | None = None
+    clip      : tuple[int, int, int, int] | None = None
 
 
 class Piece(NamedTuple):
@@ -100,3 +112,113 @@ def read_ini(ini: Path) -> Config:
     config.read_string(f'[root]\n{ini.read_text(encoding='utf-8')}')
 
     return dict(config['root'])
+
+
+def get_bom(config: Config) -> Bom | None:
+    if 'bom' not in config:
+        raise ValueError("no BOM spec in config")
+    spec = config['bom']
+    if spec == 'n/a':
+        return None
+    match = re.fullmatch(r'(.+\.pdf)\[(\d+)(?:-(\d+))?\]', spec)
+    if not match:
+        raise ValueError(f"invalid BOM spec: {repr(spec)}")
+    pdf = match.group(1)
+    pages = range(int(match.group(2)), int(match.group(3) or match.group(2)) + 1)
+
+    dpi_forced = config.get('bom_dpi_forced', None)
+    dpi_forced = int(dpi_forced) if dpi_forced else None
+
+    clip = None
+    if clip_spec := config.get('bom_clip', None):
+        match = re.fullmatch(r'(\d+),(\d+),(\d+),(\d+)', clip_spec)
+        if not match:
+            raise ValueError(f"invalid bom_clip value: {repr(clip_spec)}")
+        clip = (int(match.group(1)), int(match.group(2)), int(match.group(3)), int(match.group(4)))
+
+    return Bom(pdf, pages, dpi_forced, clip)
+
+
+class SetAction(NamedTuple):
+    name       : str
+    out_dir    : str | None
+    runner     : Callable
+    description: str
+
+
+class SetProcessor:
+    class Args(argparse.Namespace):
+        action  : str
+        dirs    : list[Path]
+        parallel: bool = False
+        reset   : bool = False
+
+    def __init__(self, actions: list[SetAction], args: Args):
+        self._actions = actions
+        self._args = args
+        self._cur_action: list[str] = []
+        self._cur_path: list[Path] = []
+
+    def notify(self, message: str):
+        print(f":: {self._cur_action[-1]} {self._cur_path[-1].parent.name}/{self._cur_path[-1].name} ...{message}")
+
+    def process_set(self, path: Path, action_name_override: str | None = None):
+        self._cur_action.append(action_name_override or self._args.action)
+        self._cur_path.append(path)
+
+        try:
+            action = next(action for action in self._actions if action.name == self._cur_action[-1])
+
+            if action.out_dir is not None:
+                out_dir = path / action.out_dir
+                if out_dir.exists():
+                    if not self._args.reset:
+                        self.notify(f"skipped ({out_dir.name} already exists)")
+                        return
+                    shutil.rmtree(out_dir)
+
+            kwargs: dict[str, Any] = {}
+            if 'notify' in inspect.signature(action.runner).parameters:
+                kwargs['notify'] = lambda message: self.notify(message)
+            if 'verbose' in inspect.signature(action.runner).parameters:
+                kwargs['verbose'] = self._args.verbose
+            if 'run_other' in inspect.signature(action.runner).parameters:
+                kwargs['run_other'] = lambda action_name: self.process_set(path, action_name)
+            else:
+                kwargs['path'] = path
+
+            action.runner(**kwargs)
+
+        except Exception as e:
+            raise ValueError(f"error running action '{self._cur_action[-1]}' on {path}") from e
+        finally:
+            self._cur_action.pop()
+            self._cur_path.pop()
+
+    @classmethod
+    def main(cls, description: str, actions: list[SetAction]):
+        parser = argparse.ArgumentParser(
+            description=description,
+            formatter_class=argparse.RawDescriptionHelpFormatter,
+            epilog='actions:\n' + '\n'.join(f'  {a.name:<16} {a.description}' for a in actions)
+        )
+        parser.add_argument('--parallel', action='store_true', help="parallelize execution")
+        parser.add_argument('--reset', action='store_true', help="remove existing directory")
+        parser.add_argument('--verbose', action='store_true', help="print additional info")
+
+        subparsers = parser.add_subparsers(dest='action', required=True)
+        for action in actions:
+            subparser = subparsers.add_parser(action.name)
+            subparser.add_argument('dirs', type=Path, nargs='+', metavar='dir', help="directory of the set")
+
+        args = parser.parse_args(namespace=SetProcessor.Args())
+        proc = SetProcessor(actions, args)
+
+        if args.parallel:
+            with ProcessPoolExecutor() as executor:
+                list(executor.map(proc.process_set, args.dirs))
+        else:
+            for path in args.dirs:
+                proc.process_set(path)
+
+        print(":: done")
