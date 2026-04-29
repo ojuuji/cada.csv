@@ -1,11 +1,8 @@
 #! /bin/env python3
 
 import argparse
-from concurrent.futures import ProcessPoolExecutor
 import csv
-import os
 from pathlib import Path
-from PIL import Image
 from pydantic import BaseModel, Field, field_validator, model_validator
 import re
 import sqlite3
@@ -14,37 +11,6 @@ from typing import Any
 import yaml
 
 from common import canonicalize_piece_num, Piece, read_ini
-
-
-def index_set_version(dir: Path):
-    # set_num, version = dir.parent.name, dir.name
-    # print(f":: indexing {set_num}/{version} ...")
-
-    for glob in ['bom/p*', 'pieces-exported/*.png', 'pieces-extracted/*.png']:
-        rows = []
-        for img in dir.glob(glob):
-            with Image.open(img) as i:
-                width, height = i.size
-            ts = os.stat(img).st_mtime_ns // 100
-            rows.append([img.name, width, height, ts])
-
-        if rows:
-            csv_path = dir.joinpath(glob.replace('-', '_')).parent.with_suffix('.csv')
-            with csv_path.open('w', newline='') as file:
-                writer = csv.writer(file, lineterminator='\n')
-                writer.writerows(rows)
-
-
-def index():
-    print(":: indexing images ...")
-
-    dirs = list(Path(__file__).parent.parent.glob('sets/C*/*/'))
-    chunksize = max(1, len(dirs) // ((os.cpu_count() or 4) * 4))
-
-    with ProcessPoolExecutor() as executor:
-        executor.map(index_set_version, dirs, chunksize=chunksize)
-    # for dir in dirs:
-    #     index_set_version(dir)
 
 
 class IniModel(BaseModel):
@@ -258,14 +224,9 @@ def db():
 
 
 if __name__ == '__main__':
-    parser = argparse.ArgumentParser(description="helper utility", add_help=False)
-    parser.add_argument('target', metavar='index|db', help="what to do: index images or build db")
+    parser = argparse.ArgumentParser(description="helper utility")
+    parser.add_subparsers(dest='action', required=True).add_parser('db', help="build db")
     args = parser.parse_args()
-    if args.target == 'index':
-        index()
-    elif args.target == 'db':
-        db()
-    else:
-        parser.error("invalid argument")
+    db()
 
     print(":: done")
