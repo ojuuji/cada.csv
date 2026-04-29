@@ -76,33 +76,8 @@ ProcessCommonArgs()
 	esac
 }
 
-RunMagick()
-{
-	if [[ -z "$MAGICK" ]]; then
-		if which magick &> /dev/null; then
-			MAGICK=magick
-		elif which convert &> /dev/null; then
-			MAGICK=convert
-		else
-			Die "magick/convert executable not found"
-		fi
-	fi
-
-	$MAGICK "$@"
-}
-
-SafeSort()
-{
-	sort -fo "$1.sorted" "$1"
-	local orig="$(grep -o . "$1" | sort | md5sum | cut -f1 -d' ')"
-	local sorted="$(grep -o . "$1.sorted" | sort | md5sum | cut -f1 -d' ')"
-	[[ -n "$orig" && "$orig" == "$sorted" ]] || Die "failed to sort '$1'"
-	mv "$1.sorted" "$1"
-}
-
 ME="$(basename "${BASH_SOURCE[${#BASH_SOURCE[@]}-1]}")"
 SCRIPT_PATH="$(readlink -f "${BASH_SOURCE[${#BASH_SOURCE[@]}-1]}")"
 VERBOSE=
-MAGICK=
 
 [[ $# -gt 0 ]] || Die -h "no arguments provided"
