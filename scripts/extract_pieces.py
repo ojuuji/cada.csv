@@ -1,7 +1,6 @@
 #! /bin/env python3
 
 import fitz
-from functools import cache
 import io
 from pathlib import Path
 from PIL import Image
@@ -9,13 +8,7 @@ import shutil
 import subprocess
 import sys
 
-from common import get_bom, read_ini, SetAction, SetProcessor
-
-
-@cache
-def lut(pct: int):
-    thresh = int(round(255 * (pct / 100.0)))
-    return [0] * (thresh + 1) + [255] * (255 - thresh)
+from common import get_bom, lut_trim, read_ini, SetAction, SetProcessor
 
 
 def do_extract(path: Path, notify):
@@ -31,11 +24,13 @@ def do_extract(path: Path, notify):
         return
 
     doc = fitz.open(path / bom.pdf)
-    page_len = len(str(bom.pages.stop))
-    xref_len = max([len(str(img[0])) for img in doc[bom.pages.stop - 1].get_images()])
+    page_len = len(str(bom.pages.stop - 1))
+    xref_len = max([len(str(img[0])) for img in doc[bom.pages.stop - 2].get_images()])
+    idx_len = len(str(sum(len(doc[page_num - 1].get_images()) for page_num in bom.pages) - 1))
 
     out_dir = path / EXTRACT.out_dir
     out_dir.mkdir(exist_ok=True)
+    idx = 0
 
     for page_num in bom.pages:
         page = doc[page_num - 1]
@@ -60,10 +55,11 @@ def do_extract(path: Path, notify):
             if repr(pix.colorspace) != repr(fitz.csRGB):
                 # pix = fitz.Pixmap(fitz.csRGB, pix)
                 raise ValueError(f"unexpected colorspace {pix.colorspace} in xref {img[0]}")
-            pix.save(out_dir / f"p{page_num:0{page_len}d}-{img[0]:0{xref_len}d}.png")
+            pix.save(out_dir / f"p-{idx:0{idx_len}d}-{page_num:0{page_len}d}-{img[0]:0{xref_len}d}.png")
+            idx += 1
 
     if bom.pages.stop - bom.pages.start > 1:
-        notify(f"[{bom.pages.start}-{bom.pages.stop}]")
+        notify(f"[{bom.pages.start}-{bom.pages.stop - 1}]")
     else:
         notify(f"[{bom.pages.start}]")
 
@@ -103,8 +99,8 @@ def do_trim(path: Path, notify):
         with Image.open(src) as img:
             # img = img.convert("RGBA")
             alpha = img.getchannel('A')
-            box5 = alpha.point(lut(5), mode='L').getbbox()
-            box30 = alpha.point(lut(30), mode='L').getbbox()
+            box5 = alpha.point(lut_trim(5)).getbbox()
+            box30 = alpha.point(lut_trim(30)).getbbox()
             assert box5 and box30, f"unexpectedly empty bounding box for {src.name}"
             if any(a - b > 2 for a, b in zip(box5, box30)):
                 raise ValueError(f"large difference between 5% and 30% bounding boxes in {src.name}")
