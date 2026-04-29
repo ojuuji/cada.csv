@@ -2,6 +2,7 @@ import argparse
 from collections.abc import Callable
 from concurrent.futures import ProcessPoolExecutor
 from configparser import ConfigParser
+from functools import cache
 import inspect
 from pathlib import Path
 import re
@@ -139,6 +140,12 @@ def get_bom(config: Config) -> Bom | None:
     return Bom(pdf, pages, dpi_forced, clip)
 
 
+@cache
+def lut_trim(pct: int):
+    thresh = int(round(255 * (pct / 100.0)))
+    return [0] * (thresh + 1) + [255] * (255 - thresh)
+
+
 class SetAction(NamedTuple):
     name       : str
     out_dir    : str | None
@@ -197,21 +204,21 @@ class SetProcessor:
 
     @classmethod
     def main(cls, description: str, actions: list[SetAction]):
-        parser = argparse.ArgumentParser(
-            description=description,
-            formatter_class=argparse.RawDescriptionHelpFormatter,
-            epilog='actions:\n' + '\n'.join(f'  {a.name:<16} {a.description}' for a in actions)
-        )
+        parser = argparse.ArgumentParser(description=description)
         parser.add_argument('--parallel', action='store_true', help="parallelize execution")
         parser.add_argument('--reset', action='store_true', help="remove existing directory")
         parser.add_argument('--verbose', action='store_true', help="print additional info")
 
-        subparsers = parser.add_subparsers(dest='action', required=True)
-        for action in actions:
-            subparser = subparsers.add_parser(action.name)
-            subparser.add_argument('dirs', type=Path, nargs='+', metavar='dir', help="directory of the set")
+        if len(actions) > 1:
+            subparsers = parser.add_subparsers(dest='action', required=True)
+            for action in actions:
+                subparsers.add_parser(action.name, help=action.description)
+
+        parser.add_argument('dirs', type=Path, nargs='+', metavar='dir', help="directory of the set")
 
         args = parser.parse_args(namespace=SetProcessor.Args())
+        if len(actions) == 1:
+            args.action = actions[0].name
         proc = SetProcessor(actions, args)
 
         if args.parallel:
