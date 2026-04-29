@@ -1,7 +1,9 @@
 #! /bin/env python3
 
+import csv
 import fitz
 import math
+import os
 from pathlib import Path
 from PIL import Image
 import shutil
@@ -47,7 +49,7 @@ def colorspace(name):
     if name == 'ICCBased':
         return 'icc'
     if name == 'Indexed':
-        return 'gray'
+        return 'index'
     raise ValueError(f"unknown colorspace name: {name}")
 
 
@@ -205,14 +207,26 @@ def do_finish(path: Path, notify):
         return
     notify("processing")
 
-    source = path / WAIFU2X.out_dir
-    if not source.exists():
-        raise ValueError(f"source directory {repr(source)} does not exist")
+    src_dir = path / WAIFU2X.out_dir
+    if not src_dir.exists():
+        raise ValueError(f"source directory {src_dir.name} does not exist")
 
-    target = path / FINISH.out_dir
-    target.mkdir()
-    for img in source.glob('p*'):
-        shutil.copy2(img, target / img.name)
+    out_dir = path / FINISH.out_dir
+    out_dir.mkdir()
+    for img in src_dir.glob('p*'):
+        shutil.copy2(img, out_dir / img.name)
+
+    rows = []
+    for img in out_dir.glob('p*'):
+        with Image.open(img) as i:
+            width, height = i.size
+        ts = os.stat(img).st_mtime_ns // 100
+        rows.append([img.name, width, height, ts])
+
+    out_csv = path / 'bom.csv'
+    with out_csv.open('w', newline='') as file:
+        writer = csv.writer(file, lineterminator='\n')
+        writer.writerows(rows)
 
 
 def do_all(run_other):
@@ -223,7 +237,7 @@ def do_all(run_other):
 
 EXPORT = SetAction('export', 'bom-original', do_export, "export original BOM pages")
 WAIFU2X = SetAction('waifu2x', 'bom-waifu2x', do_waifu2x, "apply waifu2x to images")
-FINISH = SetAction('finish', 'bom', do_finish, "copy images to final directory, generate preview (TODO)")
+FINISH = SetAction('finish', 'bom', do_finish, "copy images to final directory, create bom.csv")
 ALL = SetAction('all', None, do_all, "run 'export' -> 'waifu2x' -> 'finish'")
 
 
