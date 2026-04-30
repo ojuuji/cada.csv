@@ -120,7 +120,7 @@ def do_trim(path: Path, notify):
 def do_rename(path: Path, verbose: bool, notify):
     assert TRIM.out_dir and RENAME.out_dir
 
-    notify("processing")
+    notify("applying")
 
     src_dir = path / TRIM.out_dir
     if not src_dir.exists():
@@ -176,10 +176,10 @@ def do_all(run_other):
     run_other('rename')
 
 
-REMBG = SetAction('rembg', None, do_rembg, "apply rembg on the images")
-THRESH = SetAction('thresh', 'pieces-exported-thresh', do_thresh, "apply alpha-thresholding to images")
-TRIM = SetAction('trim', 'pieces-exported-trimmed', do_trim, "trim images")
-RENAME = SetAction('rename', 'pieces-exported', do_rename, "rename images to final to piece_num's")
+REMBG = SetAction('rembg', None, do_rembg, "apply rembg on the images", aliases=['b'])
+THRESH = SetAction('thresh', 'pieces-exported-thresh', do_thresh, "apply alpha-thresholding to images", aliases=['s'])
+TRIM = SetAction('trim', 'pieces-exported-trimmed', do_trim, "trim images", aliases=['m'])
+RENAME = SetAction('rename', 'pieces-exported', do_rename, "rename images to final to piece_num's", aliases=['n'])
 ALL = SetAction('all', None, do_all, "run 'thresh' -> 'trim' -> 'rename'")
 
 

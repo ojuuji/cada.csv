@@ -152,7 +152,7 @@ def do_export(path: Path, verbose: bool, notify):
     if bom is None:
         notify("skipped (bom=n/a)")
         return
-    notify("processing")
+    notify("applying")
 
     doc = fitz.open(path / bom.pdf)
     images = [img for page_num in bom.pages for img in collect_images(doc[page_num - 1], verbose)]
@@ -205,7 +205,7 @@ def do_finish(path: Path, notify):
     if get_bom(config) is None:
         notify("skipped (bom=n/a)")
         return
-    notify("processing")
+    notify("applying")
 
     src_dir = path / WAIFU2X.out_dir
     if not src_dir.exists():
@@ -235,9 +235,9 @@ def do_all(run_other):
     run_other('finish')
 
 
-EXPORT = SetAction('export', 'bom-original', do_export, "export original BOM pages")
-WAIFU2X = SetAction('waifu2x', 'bom-waifu2x', do_waifu2x, "apply waifu2x to images")
-FINISH = SetAction('finish', 'bom', do_finish, "copy images to final directory, create bom.csv")
+EXPORT = SetAction('export', 'bom-original', do_export, "export original BOM pages", aliases=['e'])
+WAIFU2X = SetAction('waifu2x', 'bom-waifu2x', do_waifu2x, "apply waifu2x to images", aliases=['w'])
+FINISH = SetAction('finish', 'bom', do_finish, "copy images to final directory, create bom.csv", aliases=['f'])
 ALL = SetAction('all', None, do_all, "run 'export' -> 'waifu2x' -> 'finish'")
 
 

@@ -151,6 +151,7 @@ class SetAction(NamedTuple):
     out_dir    : str | None
     runner     : Callable
     description: str
+    aliases    : list[str] = []
 
 
 class SetProcessor:
@@ -167,7 +168,7 @@ class SetProcessor:
         self._cur_path: list[Path] = []
 
     def notify(self, message: str):
-        print(f":: {self._cur_action[-1]} {self._cur_path[-1].parent.name}/{self._cur_path[-1].name} ...{message}")
+        print(f":: {self._cur_action[-1]:8} {self._cur_path[-1].parent.name}/{self._cur_path[-1].name:2} ...{message}")
 
     def process_set(self, path: Path, action_name_override: str | None = None):
         self._cur_action.append(action_name_override or self._args.action)
@@ -180,7 +181,7 @@ class SetProcessor:
                 out_dir = path / action.out_dir
                 if out_dir.exists():
                     if not self._args.reset:
-                        self.notify(f"skipped ({out_dir.name} already exists)")
+                        self.notify(f"skipped ('{out_dir.name}' directory already exists)")
                         return
                     shutil.rmtree(out_dir)
 
@@ -206,13 +207,13 @@ class SetProcessor:
     def main(cls, description: str, actions: list[SetAction]):
         parser = argparse.ArgumentParser(description=description)
         parser.add_argument('--parallel', action='store_true', help="parallelize execution")
-        parser.add_argument('--reset', action='store_true', help="remove existing directory")
-        parser.add_argument('--verbose', action='store_true', help="print additional info")
+        parser.add_argument('-r', '--reset', action='store_true', help="remove existing directory")
+        parser.add_argument('-v', '--verbose', action='store_true', help="print additional info")
 
         if len(actions) > 1:
             subparsers = parser.add_subparsers(dest='action', required=True)
             for action in actions:
-                subparser = subparsers.add_parser(action.name, help=action.description)
+                subparser = subparsers.add_parser(action.name, aliases=action.aliases, help=action.description)
                 subparser.add_argument('dirs', type=Path, nargs='+', metavar='dir', help="directory of the set")
         else:
             parser.add_argument('dirs', type=Path, nargs='+', metavar='dir', help="directory of the set")
@@ -220,6 +221,8 @@ class SetProcessor:
         args = parser.parse_args(namespace=SetProcessor.Args())
         if len(actions) == 1:
             args.action = actions[0].name
+        else:
+            args.action = next((a.name for a in actions for s in a.aliases if args.action == s), args.action)
         proc = SetProcessor(actions, args)
 
         if args.parallel:

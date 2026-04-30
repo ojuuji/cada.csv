@@ -65,7 +65,7 @@ def do_extract(path: Path, notify):
 
 
 def do_finalize(path: Path, notify):
-    notify("processing")
+    notify("applying")
 
     out_dir = path / 'pieces-extracted'
     if not out_dir.exists():
@@ -135,11 +135,11 @@ def do_all(run_other):
     run_other('trim')
 
 
-EXTRACT = SetAction('extract', 'pieces-extracted-original', do_extract, "extract piece images from PDF")
-WAIFU2X = SetAction('waifu2x', 'pieces-extracted-waifu2x', do_waifu2x, "apply waifu2x to images")
-TRIM = SetAction('trim', 'pieces-extracted-trimmed', do_trim, "trim images")
+EXTRACT = SetAction('extract', 'pieces-extracted-original', do_extract, "extract piece images from PDF", aliases=['e'])
+WAIFU2X = SetAction('waifu2x', 'pieces-extracted-waifu2x', do_waifu2x, "apply waifu2x to images", aliases=['w'])
+TRIM = SetAction('trim', 'pieces-extracted-trimmed', do_trim, "trim images", aliases=['m'])
 ALL = SetAction('all', None, do_all, "run 'waifu2x' -> 'trim' i.e. what does not need manual review")
-FINALIZE = SetAction('finalize', None, do_finalize, "finalize pieces-extracted dir after match_ssim")
+FINALIZE = SetAction('finalize', None, do_finalize, "finalize pieces-extracted dir after match_ssim", aliases=['f'])
 
 
 if __name__ == '__main__':
