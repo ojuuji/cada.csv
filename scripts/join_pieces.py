@@ -53,7 +53,7 @@ def verify_manual(path: Path):
                 if not img_path.exists():
                     non_manual.append(img_path.name)
     if non_manual:
-        raise ValueError(f"non-manually exported piece images detected: {non_manual}")
+        raise ValueError(f"non-manually exported piece images detected: {sorted(non_manual)}")
 
 
 def do_join(path: Path, notify):

@@ -40,7 +40,8 @@ def do_rembg(path: Path, notify):
 
     notify(f"applying, outdir={out_dir.name}, model={model}")
 
-    for img in tqdm(src_dir.glob('*.png'), desc="Images"):
+    img_files = list(src_dir.glob('*.png'))
+    for img in tqdm(img_files, desc="Images", ncols=80):
         out_img = out_dir / img.name
         if not out_img.exists():
             data = remove(img.read_bytes(), session=session)

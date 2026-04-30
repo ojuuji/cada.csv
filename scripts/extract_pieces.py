@@ -95,6 +95,7 @@ def do_trim(path: Path, notify):
         shutil.rmtree(out_dir_sharp)
     out_dir_sharp.mkdir()
 
+    diffs = []
     for src in src_dir.glob('*.png'):
         with Image.open(src) as img:
             # img = img.convert("RGBA")
@@ -103,9 +104,11 @@ def do_trim(path: Path, notify):
             box30 = alpha.point(lut_trim(30)).getbbox()
             assert box5 and box30, f"unexpectedly empty bounding box for {src.name}"
             if any(a - b > 2 for a, b in zip(box5, box30)):
-                raise ValueError(f"large difference between 5% and 30% bounding boxes in {src.name}")
+                diffs.append(src.name)
             img.crop(box5).save(out_dir / src.name)
             img.crop(box30).save(out_dir_sharp / src.name)
+    if diffs:
+        raise ValueError(f"large difference between 5% and 30% bounding boxes in {diffs}")
 
 
 def do_waifu2x(path: Path, notify):

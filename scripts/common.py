@@ -212,9 +212,10 @@ class SetProcessor:
         if len(actions) > 1:
             subparsers = parser.add_subparsers(dest='action', required=True)
             for action in actions:
-                subparsers.add_parser(action.name, help=action.description)
-
-        parser.add_argument('dirs', type=Path, nargs='+', metavar='dir', help="directory of the set")
+                subparser = subparsers.add_parser(action.name, help=action.description)
+                subparser.add_argument('dirs', type=Path, nargs='+', metavar='dir', help="directory of the set")
+        else:
+            parser.add_argument('dirs', type=Path, nargs='+', metavar='dir', help="directory of the set")
 
         args = parser.parse_args(namespace=SetProcessor.Args())
         if len(actions) == 1:
