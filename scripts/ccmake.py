@@ -72,9 +72,9 @@ class SetVersionModel(IniModel):
         refs = {}
         filtered = {}
         globals = {}
-        ignored_keys = {'bom_clip', 'bom_dpi_forced', 'bom_force_export', 'bom_waifu2x',
-                        'pieces_exported', 'pieces_extracted', 'pieces_extracted_avg_size',
-                        'total_bom_verified', 'tried_to_vv', 'version_verified', 'voice_verified'}
+        ignored_keys = {'bom_clip', 'bom_dpi_forced', 'bom_force_export', 'bom_waifu2x', 'pieces_exported',
+                        'pieces_extracted', 'pieces_extracted_avg_size', 'skip_5_30_diff', 'total_bom_verified',
+                        'tried_to_vv', 'version_verified', 'voice_verified'}
 
         for key, value in data.items():
             if key.endswith('.pdf'):

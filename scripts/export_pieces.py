@@ -88,7 +88,7 @@ def do_trim(path: Path, notify):
     src_map1 = {p.name: p for p in (path / THRESH.out_dir).glob('*.png')}
     src_map2 = {p.name: p for p in (path / 'pieces-exported-manual').glob('*.png')}
     if dupes := src_map1.keys() & src_map2.keys():
-        raise ValueError(f"{THRESH.out_dir} and pieces-exported-manual intersect: {dupes}")
+        raise ValueError(f"{THRESH.out_dir} and pieces-exported-manual intersect: {sorted(dupes)}")
     src_images = [*src_map1.values(), *src_map2.values()]
     if len(src_images) == 0:
         raise ValueError("no source images found for trimming")

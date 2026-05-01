@@ -53,7 +53,6 @@ def do_extract(path: Path, notify):
             if '/ColorSpace' in doc.xref_object(img[0], compressed=True):
                 pix = fitz.Pixmap(fitz.csRGB, pix)
             if repr(pix.colorspace) != repr(fitz.csRGB):
-                # pix = fitz.Pixmap(fitz.csRGB, pix)
                 raise ValueError(f"unexpected colorspace {pix.colorspace} in xref {img[0]}")
             pix.save(out_dir / f"p-{idx:0{idx_len}d}-{page_num:0{page_len}d}-{img[0]:0{xref_len}d}.png")
             idx += 1
@@ -95,18 +94,29 @@ def do_trim(path: Path, notify):
         shutil.rmtree(out_dir_sharp)
     out_dir_sharp.mkdir()
 
+    for src in src_dir.glob('*.png'):
+        with Image.open(src) as img:
+            alpha = img.getchannel('A')
+            box5 = alpha.point(lut_trim(5)).getbbox()
+            box30 = alpha.point(lut_trim(30)).getbbox()
+            img.crop(box5).save(out_dir / src.name)
+            img.crop(box30).save(out_dir_sharp / src.name)
+
+
+def diff_5_30(path: Path, src_dir: Path):
+    config = read_ini(path / 'info.ini')
+    if config.get('skip_5_30_diff', '0') == '1':
+        return
+
     diffs = []
     for src in src_dir.glob('*.png'):
         with Image.open(src) as img:
-            # img = img.convert("RGBA")
             alpha = img.getchannel('A')
             box5 = alpha.point(lut_trim(5)).getbbox()
             box30 = alpha.point(lut_trim(30)).getbbox()
             assert box5 and box30, f"unexpectedly empty bounding box for {src.name}"
             if any(a - b > 2 for a, b in zip(box5, box30)):
                 diffs.append(src.name)
-            img.crop(box5).save(out_dir / src.name)
-            img.crop(box30).save(out_dir_sharp / src.name)
     if diffs:
         raise ValueError(f"large difference between 5% and 30% bounding boxes in {diffs}")
 
@@ -120,6 +130,8 @@ def do_waifu2x(path: Path, notify):
         src_dir = path / EXTRACT.out_dir
     if not src_dir.exists():
         raise ValueError(f"source directory {src_dir.name} does not exist")
+
+    diff_5_30(path, src_dir)
 
     out_dir = path / WAIFU2X.out_dir
     list_data = '\n'.join(img.as_posix() for img in src_dir.glob('*.png'))
