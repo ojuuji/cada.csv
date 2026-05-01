@@ -176,7 +176,6 @@ def do_waifu2x(path: Path, notify):
     if get_bom(config) is None:
         notify("skipped (bom=n/a)")
         return
-    notify("applying")
 
     source = path / EXPORT.out_dir
     if not source.exists():
@@ -184,6 +183,7 @@ def do_waifu2x(path: Path, notify):
 
     target = path / WAIFU2X.out_dir
     noise_level = config.get('bom_waifu2x', '1')
+    notify(f"applying (noise-level={noise_level})")
 
     if noise_level == '0':
         target.mkdir()
