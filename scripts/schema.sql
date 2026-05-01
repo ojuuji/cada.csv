@@ -5,8 +5,7 @@ create table set_version_notes (set_num TEXT, version TEXT, note TEXT);
 create table set_version_refs (set_num TEXT, version TEXT, file TEXT, quality TEXT, spec EXT, from_ TEXT, sku TEXT);
 create table inventories (set_num TEXT, version TEXT, piece_num TEXT, quantity INTEGER);
 create table bom (set_num TEXT, version TEXT, img TEXT, width INTEGER, height INTEGER, ts INTEGER);
-create table pieces_exported (set_num TEXT, version TEXT, img TEXT, width INTEGER, height INTEGER, ts INTEGER);
-create table pieces_extracted (set_num TEXT, version TEXT, img TEXT, width INTEGER, height INTEGER, ts INTEGER);
+create table piece_images (set_num TEXT, version TEXT, piece_num TEXT, img TEXT, type TEXT, width INTEGER, height INTEGER, ts INTEGER);
 -- It stores also cases where piece_num = alias. In the following views this
 -- allows to use join instead of left join and refer aliases.piece_num directly
 -- instead of using coalesce(aliases.piece_num, <table>.piece_num), which
@@ -23,18 +22,6 @@ create view canonical_inventories as
       from inventories i
       join aliases a
         on i.piece_num = a.alias
-;
-
-create view piece_images as
-    select rtrim(img, '.png') piece_num
-         , 'extracted' type
-         , *
-      from pieces_extracted
-     union all
-    select rtrim(img, '.png') piece_num
-         , 'exported' type
-         , *
-      from pieces_exported
 ;
 
 create view canonical_piece_images as
@@ -191,41 +178,24 @@ with
         group by
             set_num, version
     ),
-    pieces_exported_agg as (
+    piece_images_agg as (
         select
             set_num,
             version,
             json_group_array(
                 json_object(
-                    'img'   , img,
-                    'width' , width,
-                    'height', height,
-                    'ts'    , ts
+                    'piece_num', piece_num,
+                    'img'      , img,
+                    'type'     , type,
+                    'width'    , width,
+                    'height'   , height,
+                    'ts'       , ts
                 )
                 order by
                     img
-            ) pieces_exported
+            ) piece_images
         from
-            pieces_exported
-        group by
-            set_num, version
-    ),
-    pieces_extracted_agg as (
-        select
-            set_num,
-            version,
-            json_group_array(
-                json_object(
-                    'img'   , img,
-                    'width' , width,
-                    'height', height,
-                    'ts'    , ts
-                )
-                order by
-                    img
-            ) pieces_extracted
-        from
-            pieces_extracted
+            piece_images
         group by
             set_num, version
     ),
@@ -243,8 +213,7 @@ with
                     'has_w'           , has_w,
                     'notes'           , json(set_version_notes),
                     'inventory'       , json(inventory),
-                    'pieces_exported' , json(pieces_exported),
-                    'pieces_extracted', json(pieces_extracted)
+                    'piece_images'    , json(piece_images)
                 )
                 order by
                     version
@@ -276,11 +245,7 @@ with
         using
             (set_num, version)
         left join
-            pieces_exported_agg
-        using
-            (set_num, version)
-        left join
-            pieces_extracted_agg
+            piece_images_agg
         using
             (set_num, version)
         group by

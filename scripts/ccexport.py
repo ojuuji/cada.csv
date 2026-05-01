@@ -94,18 +94,18 @@ def resize_image(src: Path, dst_dir: Path):
 def do_piece_images(conn: sqlite3.Connection):
     print(":: preparing to collect piece images ...")
 
-    prev = ROOT / 'build/pieces-prev'
+    prev = ROOT / 'build' / 'pieces-prev'
     if prev.exists():
         prev.rename(prev.with_suffix('.prev'))
         shutil.rmtree(prev.with_suffix('.prev'))
-    next = ROOT / 'build/pieces'
+    next = ROOT / 'build' / 'pieces'
     if next.exists():
         next.rename(prev)
     next.mkdir()
 
     print(":: collecting original piece images ...")
     cursor = conn.execute("""
-select 'sets/' || set_num || '/' || version || '/pieces-' || type || '/' || img
+select 'sets/' || set_num || '/' || version || '/pieces/' || img
      , 'build/pieces/' || piece_num || '.png'
   from pieces
  where img is not null

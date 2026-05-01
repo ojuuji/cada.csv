@@ -112,11 +112,15 @@ def import_set_version(ini: Path, conn: sqlite3.Connection):
     conn.executemany("insert into set_version_refs values (:set_num, :version, :file, :quality, :spec, :from_, :sku)",
                      [{'set_num': set_num, 'version': version, **ref} for ref in data['refs']])
 
-    for table in ['bom', 'pieces_exported', 'pieces_extracted']:
-        path = ini.parent / f'{table}.csv'
-        if path.exists():
-            conn.executemany(f"insert into {table} values (?, ?, ?, ?, ?, ?)",
-                             [[set_num, version, *row] for row in read_csv(path)])
+    path = ini.parent / 'bom.csv'
+    if path.exists():
+        conn.executemany("insert into bom values (?, ?, ?, ?, ?, ?)",
+                         [[set_num, version, *row] for row in read_csv(path)])
+
+    path = ini.parent / 'pieces.csv'
+    if path.exists():
+        conn.executemany("insert into piece_images values (?, ?, ?, ?, ?, ?, ?, ?)",
+                         [[set_num, version, row[0].removesuffix('.png'), *row] for row in read_csv(path)])  # type: ignore
 
     path = ini.parent / 'inventory.csv'
     if path.exists():
