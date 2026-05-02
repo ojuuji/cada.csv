@@ -113,3 +113,12 @@ def test_extracted_pieces_are_in_inventory(set_inv: SetInventory):
     path, piece_nums = set_inv
     for img in path.glob('pieces-extracted/*'):
         check.is_in(img.stem, piece_nums)
+
+
+def test_joined_pieces_match_inventory(set_inv: SetInventory):
+    path, piece_nums = set_inv
+    pieces = path / 'pieces.csv'
+    if pieces.exists():
+        with pieces.open() as f:
+            piece_nums_joined = [row[0].removesuffix('.png') for row in csv.reader(f)]
+        assert sorted(piece_nums) == sorted(piece_nums_joined)
