@@ -111,6 +111,8 @@ def diff_5_30(path: Path, src_dir: Path):
     diffs = []
     for src in src_dir.glob('*.png'):
         with Image.open(src) as img:
+            if 'A' not in img.getbands():
+                raise ValueError(f"image {src.name} has no alpha")
             alpha = img.getchannel('A')
             box5 = alpha.point(lut_trim(5)).getbbox()
             box30 = alpha.point(lut_trim(30)).getbbox()
