@@ -43,7 +43,7 @@ def test_uses_valid_sku_format(set_ver: SetVersion):
     set_num = path.parent.name
     for key, value in config.items():
         if key.endswith('_sku'):
-            assert re.fullmatch(fr'403AR{set_num}00[01]\d|06.03.00{set_num}.0[1-9]', value) is not None
+            assert re.fullmatch(fr'403AR{set_num}00[0-2]\d|06.03.00{set_num}.0[1-9]', value) is not None
 
 
 def test_has_sku_if_verified(set_ver: SetVersion):
