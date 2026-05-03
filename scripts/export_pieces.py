@@ -30,7 +30,7 @@ def do_rembg(path: Path, notify):
 
     src_dir = path / 'pieces-exported-original'
     if not src_dir.exists():
-        raise ValueError(f"source directory {src_dir} does not exist")
+        raise ValueError(f"source directory {src_dir.name} does not exist")
 
     model = os.environ.get('CC_REMBG_MODEL', 'bria-rmbg')
     session = new_session(model)
@@ -47,6 +47,25 @@ def do_rembg(path: Path, notify):
             data = remove(img.read_bytes(), session=session)
             assert isinstance(data, bytes)
             out_img.write_bytes(data)
+
+
+def do_bite(path: Path, notify):
+    assert BITE.out_dir
+
+    notify("applying")
+
+    src_dir = path / 'pieces-exported-original'
+    if not src_dir.exists():
+        raise ValueError(f"source directory {src_dir.name} does not exist")
+
+    out_dir = path / BITE.out_dir
+    out_dir.mkdir()
+
+    for img in src_dir.glob('*.png'):
+        with Image.open(img) as im:
+            im = im.convert('RGBA')
+            im.putpixel((0, 0), (0, 0, 0, 0))
+            im.save(out_dir / img.name)
 
 
 def do_thresh(path: Path, notify):
@@ -176,7 +195,8 @@ def do_all(run_other):
     run_other('rename')
 
 
-REMBG = SetAction('rembg', None, do_rembg, "apply rembg on the images", aliases=['b'])
+REMBG = SetAction('rembg', None, do_rembg, "apply rembg on the images", aliases=['g'])
+BITE = SetAction('bite', 'pieces-exported-manual', do_bite, "remove (make transparent) pixel (0,0)", aliases=['b'])
 THRESH = SetAction('thresh', 'pieces-exported-thresh', do_thresh, "apply alpha-thresholding to images", aliases=['s'])
 TRIM = SetAction('trim', 'pieces-exported-trimmed', do_trim, "trim images", aliases=['m'])
 RENAME = SetAction('rename', 'pieces-exported', do_rename, "rename images to final to piece_num's", aliases=['n'])
@@ -184,4 +204,4 @@ ALL = SetAction('all', None, do_all, "run 'thresh' -> 'trim' -> 'rename'")
 
 
 if __name__ == '__main__':
-    SetProcessor.main("export piece images", [REMBG, THRESH, TRIM, RENAME, ALL])
+    SetProcessor.main("export piece images", [REMBG, BITE, THRESH, TRIM, RENAME, ALL])
