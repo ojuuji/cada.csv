@@ -11,10 +11,9 @@ AVG_SIZE_KEY = 'pieces_extracted_avg_size'
 
 
 def update_avg_size(ini: Path, config: Config):
-    pieces_dir = ini.with_name('pieces-extracted-merged-edited')
-    if not pieces_dir.exists():
-        pieces_dir = ini.with_name('pieces-extracted-merged')
-    if not pieces_dir.exists():
+    dirs = [ini.parent / f'pieces-extracted-{s}' for s in ['merged-edited', 'merged', 'original-edited', 'original']]
+    pieces_dir = next((d for d in dirs if d.exists()), None)
+    if pieces_dir is None:
         return
 
     w_sum = 0
@@ -44,10 +43,10 @@ class Args(argparse.Namespace):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description="list sets with the largest not yet extracted images", add_help=False)
-    parser.add_argument('--reindex', action='store_true', help=f"reset {AVG_SIZE_KEY}")
-    parser.add_argument('--count', type=int, default=5, help="number of sets to list")
+    parser.add_argument('-r', '--reindex', action='store_true', help=f"reset {AVG_SIZE_KEY}")
+    parser.add_argument('-c', '--count', type=int, default=5, help="number of sets to list")
     subparsers = parser.add_subparsers(dest='command', required=True)
-    subparsers.add_parser('list')
+    subparsers.add_parser('list', aliases=['l'])
     args = parser.parse_args(namespace=Args())
 
     all: dict[tuple[int, int], str] = {}
