@@ -7,24 +7,27 @@ import re
 from common import canonicalize_piece_num, Piece
 
 
-def parse_csv(csv: Path) -> str:
+def parse_csv(csv: Path) -> tuple[str, int, int]:
     lines = csv.read_text().splitlines()
     data = ''
+    total, unique = 0, 0
 
     for line in lines:
         quantity, piece_num = line.split(',', 2)
         data += f'{quantity}x\n{piece_num}\n'
+        unique += 1
+        total += int(quantity)
 
-    return data
+    return data, total, unique
 
 
-def parse_txt(txt: Path) -> str:
+def parse_txt(txt: Path) -> tuple[str, int, int]:
     lines = txt.read_text().splitlines()
     if len(lines) % 2 != 0:
         raise ValueError("file has odd number of lines")
 
     xn_regex = None
-    total = 0
+    total, unique = 0, 0
     existing = {}
     csv_data = ''
 
@@ -42,6 +45,7 @@ def parse_txt(txt: Path) -> str:
             raise ValueError(f"{txt.as_posix()}:{i} : expected '{xn_regex}' but found '{xn}'")
         quantity = int(match[1])
         total += quantity
+        unique += 1
 
         if not re.fullmatch(r'[A-Z0-9]+(?:\.(?:\d+|ERR))?', piece_num):
             raise ValueError(f"{txt.as_posix()}:{i + 1} : invalid piece_num format '{piece_num}'")
@@ -57,7 +61,7 @@ def parse_txt(txt: Path) -> str:
     if len(lines) != 2 * len(existing):
         raise ValueError("inventory has duplicates")
 
-    return csv_data
+    return csv_data, total, unique
 
 
 class Args(argparse.Namespace):
@@ -79,12 +83,12 @@ if __name__ == '__main__':
         if not input.exists():
             print(":: skipped (does not exist)")
         else:
-            data = parse_csv(input) if args.reverse else parse_txt(input)
+            data, total, unique = parse_csv(input) if args.reverse else parse_txt(input)
             output = dir / f'inventory.{"txt" if args.reverse else "csv"}'
             if args.dry:
                 print(f":: skipped saving as {output.as_posix()} (dry mode)")
             else:
                 output.write_text(data, newline='\n')
-                print(f":: saved as {output.as_posix()}")
+                print(f":: saved as {output.as_posix()} (total={total}, unique={unique})")
 
     print(":: done")
