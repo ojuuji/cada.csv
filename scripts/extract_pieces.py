@@ -45,7 +45,7 @@ def do_extract(path: Path, notify):
                     raise ValueError(f"unexpected number of channels {mask.n} in smask {img[1]}")
                 if (mask.width, mask.height) != (pix.width, pix.height):
                     mask_img = Image.frombytes("L", (mask.width, mask.height), mask.samples)
-                    mask_img = mask_img.resize((pix.width, pix.height), Image.LANCZOS)  # type: ignore
+                    mask_img = mask_img.resize((pix.width, pix.height), Image.Resampling.LANCZOS)
                     buf = io.BytesIO()
                     mask_img.save(buf, format='PNG')
                     mask = fitz.Pixmap(buf.getvalue())

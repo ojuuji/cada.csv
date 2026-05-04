@@ -6,7 +6,7 @@ from pathlib import Path
 from PIL import Image
 import shutil
 
-from common import read_ini, SetAction, SetProcessor
+from common import read_ini, SetAction, SetProcessor, strip_images
 
 
 def join_pieces(path: Path, out_dir: Path) -> int:
@@ -74,6 +74,8 @@ def do_join(path: Path, notify):
     if not (path / 'pieces-extracted').exists() and not (path / 'pieces-exported').exists():
         notify("skipped (no exported/extracted pieces)")
         return
+
+    strip_images(path.glob('pieces-*'))
 
     out_dir = path / JOIN.out_dir
     out_dir.mkdir()

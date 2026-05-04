@@ -1,12 +1,14 @@
 import argparse
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from concurrent.futures import ProcessPoolExecutor
 from configparser import ConfigParser
 from functools import cache
 import inspect
+import os
 from pathlib import Path
 import re
 import shutil
+import subprocess
 from typing import Any, NamedTuple
 
 Config = dict[str, Any]
@@ -144,6 +146,41 @@ def get_bom(config: Config) -> Bom | None:
 def lut_trim(pct: int):
     thresh = int(round(255 * (pct / 100.0)))
     return [0] * (thresh + 1) + [255] * (255 - thresh)
+
+
+EXTS = {'.png', '.jpg', '.jpeg', '.jp2', '.jpx', '.webp'}
+
+
+def _iter_files(roots: Iterable[os.PathLike]) -> Iterable[Path]:
+    for root in roots:
+        p = Path(root)
+        if p.is_file():
+            if p.suffix.lower() in EXTS:
+                yield p
+        else:
+            for fp in p.rglob('*'):
+                if fp.is_file() and fp.suffix.lower() in EXTS:
+                    yield fp
+
+
+def _strip_images(files: list[Path]):
+    input = b'\n'.join(p.as_posix().encode() for p in files) + b'\n'
+    subprocess.run(['exiftool', '-overwrite_original', '-all=', '-@', '-'], input=input, check=True)
+
+
+def strip_images(roots: Iterable[os.PathLike]):
+    print(":: collecting files...")
+    files = list(sorted(_iter_files(roots)))
+
+    print(":: calling exiftool...")
+
+    if len(files) > 1000:
+        count = len(files) // 500
+        portions = [files[i * len(files) // count : (i + 1) * len(files) // count] for i in range(count)]
+        with ProcessPoolExecutor() as executor:
+            list(executor.map(_strip_images, portions))
+    else:
+        _strip_images(files)
 
 
 class SetAction(NamedTuple):

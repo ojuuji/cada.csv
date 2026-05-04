@@ -153,7 +153,7 @@ def find_best_match(extracted_name, extracted_img, exported, flags):
         for name, exported_data in exported.items():
             exported_img = exported_data["img"]
             if second_pass or size_is_similar(exported_img, extracted_img):
-                img = extracted_img.resize(exported_img.size, Image.LANCZOS)  # type: ignore
+                img = extracted_img.resize(exported_img.size, Image.Resampling.LANCZOS)
                 ssim_score, color_diff, score = calc_scores(exported_img, img)
                 scores.append({
                     "ssim_score": ssim_score,
