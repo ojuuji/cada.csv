@@ -61,7 +61,8 @@ module Jekyll
         parent = case data.fetch("type", nil)
                  when "set"         then "Sets"
                  when "set_version" then data["set"]["set_num"]
-                 when "piece"       then "Pieces"
+                 when "bom"   then "#{data["set"]["set_num"]}/#{data["set_version"]["version"]}"
+                 when "piece" then "Pieces"
                  end
       end
 
