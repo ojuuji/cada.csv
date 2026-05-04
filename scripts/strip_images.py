@@ -15,5 +15,6 @@ if __name__ == '__main__':
     parser.add_argument('dirs', type=Path, nargs='+', metavar='dir', help="dir with images")
     args = parser.parse_args(namespace=Args())
 
+    print(":: stripping...")
     strip_images(args.dirs)
     print(":: done")

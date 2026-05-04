@@ -9,7 +9,8 @@ from pathlib import Path
 from PIL import Image
 import shutil
 import sqlite3
-import subprocess
+
+from common import strip_images
 
 ROOT = Path(__file__).parent.parent
 CDN_URL = "https://cdn.cadacsv.com"
@@ -124,8 +125,7 @@ select 'sets/' || set_num || '/' || version || '/pieces/' || img
     #     resize_image(src, resized)
 
     print(":: stripping ...")
-    stripper = Path(__file__).joinpath('../strip_images.sh').resolve().as_posix()
-    subprocess.run(['bash', stripper, resized.as_posix()], shell=True)
+    strip_images([resized])
 
     print(":: updating timestamps ...")
     for img in next.glob('*.png'):

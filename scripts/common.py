@@ -169,10 +169,7 @@ def _strip_images(files: list[Path]):
 
 
 def strip_images(roots: Iterable[os.PathLike]):
-    print(":: collecting files...")
     files = list(sorted(_iter_files(roots)))
-
-    print(":: calling exiftool...")
 
     if len(files) > 1000:
         count = len(files) // 500
