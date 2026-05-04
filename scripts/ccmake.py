@@ -114,7 +114,7 @@ def import_set_version(ini: Path, conn: sqlite3.Connection):
 
     path = ini.parent / 'bom.csv'
     if path.exists():
-        conn.executemany("insert into bom values (?, ?, ?, ?, ?, ?)",
+        conn.executemany("insert into bom values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                          [[set_num, version, *row] for row in read_csv(path)])
 
     path = ini.parent / 'pieces.csv'

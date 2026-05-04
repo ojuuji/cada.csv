@@ -3,7 +3,6 @@
 import csv
 import fitz
 import math
-import os
 from pathlib import Path
 from PIL import Image
 import shutil
@@ -12,7 +11,9 @@ import subprocess
 import sys
 from tabulate import tabulate
 
-from common import get_bom, read_ini, SetAction, SetProcessor
+from common import get_bom, read_ini, SetAction, SetProcessor, strip_images
+
+PREVIEW_WIDTH = 700
 
 
 def render_bom_page(page: fitz.Page, dpi: int, dst: Path, verbose: bool):
@@ -177,29 +178,53 @@ def do_waifu2x(path: Path, notify):
         notify("skipped (bom=n/a)")
         return
 
-    source = path / EXPORT.out_dir
-    if not source.exists():
-        raise ValueError(f"source directory {repr(source)} does not exist")
+    src_dir = path / EXPORT.out_dir
+    if not src_dir.exists():
+        raise ValueError(f"source directory '{src_dir.name}' does not exist")
 
-    target = path / WAIFU2X.out_dir
+    out_dir = path / WAIFU2X.out_dir
     noise_level = config.get('bom_waifu2x', '1')
     notify(f"applying (noise-level={noise_level})")
 
     if noise_level == '0':
-        target.mkdir()
-        for img in source.glob('p*'):
-            shutil.copy(img, target / img.name)
+        out_dir.mkdir()
+        for img in src_dir.glob('p*'):
+            shutil.copy(img, out_dir / img.name)
     else:
-        target_list = target.with_suffix('.txt')
-        target_list.write_text('\n'.join(img.as_posix() for img in source.glob('p*')))
+        target_list = out_dir.with_suffix('.txt')
+        target_list.write_text('\n'.join(img.as_posix() for img in src_dir.glob('p*')))
 
-        subprocess.run([sys.executable, '-m', 'waifu2x.cli', '-i', target_list, '-o', target,
+        subprocess.run([sys.executable, '-m', 'waifu2x.cli', '-i', target_list, '-o', out_dir,
                         '--method', 'noise', '--style', 'art_scan', '--noise-level', noise_level])
         target_list.unlink()
 
 
+def do_preview(path: Path, notify):
+    assert WAIFU2X.out_dir and PREVIEW.out_dir
+
+    config = read_ini(path / 'info.ini')
+    if get_bom(config) is None:
+        notify("skipped (bom=n/a)")
+        return
+
+    src_dir = path / WAIFU2X.out_dir
+    if not src_dir.exists():
+        raise ValueError(f"source directory '{src_dir.name}' does not exist")
+
+    out_dir = path / PREVIEW.out_dir
+    out_dir.mkdir()
+
+    notify("applying")
+
+    for img in src_dir.glob('p*'):
+        with Image.open(img) as im:
+            im = im.convert('RGB')
+            im.thumbnail((PREVIEW_WIDTH, 10_000), Image.Resampling.LANCZOS)  # large height to resize by width
+            im.save(out_dir / f"{img.stem.split('-', 1)[0]}.jpg", quality=85, progressive=True, optimize=True)
+
+
 def do_finish(path: Path, notify):
-    assert WAIFU2X.out_dir and FINISH.out_dir
+    assert WAIFU2X.out_dir and PREVIEW.out_dir and FINISH.out_dir
 
     config = read_ini(path / 'info.ini')
     if get_bom(config) is None:
@@ -209,19 +234,35 @@ def do_finish(path: Path, notify):
 
     src_dir = path / WAIFU2X.out_dir
     if not src_dir.exists():
-        raise ValueError(f"source directory {src_dir.name} does not exist")
+        raise ValueError(f"source directory '{src_dir.name}' does not exist")
+    pv_dir = path / PREVIEW.out_dir
+    if not pv_dir.exists():
+        raise ValueError(f"preview directory '{pv_dir.name}' does not exist")
+
+    strip_images(path.glob('bom-*'))
 
     out_dir = path / FINISH.out_dir
     out_dir.mkdir()
     for img in src_dir.glob('p*'):
         shutil.copy2(img, out_dir / img.name)
 
+    out_pv_dir = out_dir / 'preview'
+    out_pv_dir.mkdir()
+    for img in pv_dir.glob('p*'):
+        shutil.copy2(img, out_pv_dir / img.name)
+
     rows = []
-    for img in out_dir.glob('p*'):
-        with Image.open(img) as i:
-            width, height = i.size
-        ts = os.stat(img).st_mtime_ns // 100
-        rows.append([img.name, width, height, ts])
+    for img in out_dir.glob('p*.*'):
+        ts = img.stat().st_mtime_ns // 100
+        with Image.open(img) as im:
+            w, h = im.size
+
+        pv_img = out_pv_dir / f"{img.stem.split('-', 1)[0]}.jpg"
+        pv_ts = pv_img.stat().st_mtime_ns // 100
+        with Image.open(pv_img) as preview:
+            pv_w, pv_h = preview.size
+
+        rows.append([img.name, w, h, ts, pv_img.relative_to(out_dir).as_posix(), pv_w, pv_h, pv_ts])
 
     out_csv = path / 'bom.csv'
     with out_csv.open('w', newline='') as file:
@@ -232,14 +273,16 @@ def do_finish(path: Path, notify):
 def do_all(run_other):
     run_other('export')
     run_other('waifu2x')
+    run_other('preview')
     run_other('finish')
 
 
 EXPORT = SetAction('export', 'bom-original', do_export, "export original BOM pages", aliases=['e'])
 WAIFU2X = SetAction('waifu2x', 'bom-waifu2x', do_waifu2x, "apply waifu2x to images", aliases=['w'])
+PREVIEW = SetAction('preview', 'bom-preview', do_preview, "create preview images", aliases=['v'])
 FINISH = SetAction('finish', 'bom', do_finish, "copy images to final directory, create bom.csv", aliases=['f'])
-ALL = SetAction('all', None, do_all, "run 'export' -> 'waifu2x' -> 'finish'")
+ALL = SetAction('all', None, do_all, "run 'export' -> 'waifu2x' -> 'preview' -> 'finish'")
 
 
 if __name__ == '__main__':
-    SetProcessor.main("extract piece images", [EXPORT, WAIFU2X, FINISH, ALL])
+    SetProcessor.main("extract piece images", [EXPORT, WAIFU2X, PREVIEW, FINISH, ALL])

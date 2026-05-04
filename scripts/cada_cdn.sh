@@ -40,7 +40,7 @@ case "$COMMAND:$DIR" in
 		[[ -d pieces ]] || Die "local pieces directory does not exist; run 'ccmake.sh piece-images' first"
 		;;&
 	sync:sets*)
-		rclone sync -v {,r2:/cada-cdn/}"$DIR" --include "*/" --include "pieces/*" --include "bom/*" --delete-excluded $DRY
+		rclone sync -v {,r2:/cada-cdn/}"$DIR" --include "*/" --include "pieces/*" --include "bom/**" --delete-excluded $DRY
 		;;
 	sync:pieces)
 		rclone sync -v {,r2:/cada-cdn/}"$DIR" $DRY

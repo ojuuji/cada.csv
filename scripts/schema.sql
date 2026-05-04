@@ -4,7 +4,7 @@ create table set_versions (set_num TEXT, version TEXT, num_pieces INTEGER, bom T
 create table set_version_notes (set_num TEXT, version TEXT, note TEXT);
 create table set_version_refs (set_num TEXT, version TEXT, file TEXT, quality TEXT, spec EXT, from_ TEXT, sku TEXT);
 create table inventories (set_num TEXT, version TEXT, piece_num TEXT, quantity INTEGER);
-create table bom (set_num TEXT, version TEXT, img TEXT, width INTEGER, height INTEGER, ts INTEGER);
+create table bom (set_num TEXT, version TEXT, img TEXT, width INTEGER, height INTEGER, ts INTEGER, pv_img TEXT, pv_width INTEGER, pv_height INTEGER, pv_ts INTEGER);
 create table piece_images (set_num TEXT, version TEXT, piece_num TEXT, img TEXT, type TEXT, width INTEGER, height INTEGER, ts INTEGER);
 -- It stores also cases where piece_num = alias. In the following views this
 -- allows to use join instead of left join and refer aliases.piece_num directly
@@ -133,10 +133,16 @@ with
             version,
             json_group_array(
                 json_object(
-                    'img'   , img,
-                    'width' , width,
-                    'height', height,
-                    'ts'    , ts
+                    'img'    , img,
+                    'width'  , width,
+                    'height' , height,
+                    'ts'     , ts,
+                    'preview', json_object(
+                        'img'   , pv_img,
+                        'width' , pv_width,
+                        'height', pv_height,
+                        'ts'    , pv_ts
+                    )
                 )
                 order by
                     img
@@ -276,7 +282,7 @@ select
     )
 from
     sets
-    -- (select * from sets limit 100)
+    -- (select * from sets limit 100) sets
 left join
     set_notes_agg
 using
@@ -341,7 +347,7 @@ select
     )
 from
     pieces
-    -- (select * from pieces limit 100)
+    -- (select * from pieces limit 100) pieces
 left join
     part_props
 using
