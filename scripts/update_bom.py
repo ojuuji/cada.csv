@@ -220,7 +220,7 @@ def do_preview(path: Path, notify):
         with Image.open(img) as im:
             im = im.convert('RGB')
             im.thumbnail((PREVIEW_WIDTH, 10_000), Image.Resampling.LANCZOS)  # large height to resize by width
-            im.save(out_dir / f"{img.stem.split('-', 1)[0]}.jpg", quality=85, progressive=True, optimize=True)
+            im.save(out_dir / f"{img.stem.split('-', 1)[0]}.webp", quality=90, method=6)
 
 
 def do_finish(path: Path, notify):
@@ -257,7 +257,10 @@ def do_finish(path: Path, notify):
         with Image.open(img) as im:
             w, h = im.size
 
-        pv_img = out_pv_dir / f"{img.stem.split('-', 1)[0]}.jpg"
+        pv_img = list(out_pv_dir.glob(f"{img.stem.split('-', 1)[0]}.*"))
+        if len(pv_img) != 1:
+            raise ValueError(f"expected single image but found {pv_img}")
+        pv_img = pv_img[0]
         pv_ts = pv_img.stat().st_mtime_ns // 100
         with Image.open(pv_img) as preview:
             pv_w, pv_h = preview.size
