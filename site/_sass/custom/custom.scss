@@ -104,3 +104,40 @@ table.download {
     }
   }
 }
+
+.piece-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(calc(var(--ppv-wh) + 1rem), 1fr));
+  gap: 0rem;
+  padding: 1rem 0;
+}
+
+.piece-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0.4rem;
+  border: 1px solid $border-color;
+  border-radius: 4px;
+
+  &:hover {
+    background-color: $sidebar-color;
+  }
+
+  img {
+    width: var(--ppv-wh);
+    height: var(--ppv-wh);
+    object-fit: contain;
+  }
+
+  .piece-desc {
+    width: 100%;
+    text-align: center;
+    margin-top: 0.1rem;
+    font-size: 0.65rem;
+    color: $body-text-color;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}

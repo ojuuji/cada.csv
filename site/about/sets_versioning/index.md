@@ -18,4 +18,4 @@ The manuals do not necessarily have sequential indexes. For examples, there are 
 
 (Speculation) There is in fact no guarantee that all versions up to the existing ones really exist. Some of preceding versions could just be some technical revisions that never made it to the users.
 
-But even considering all the above, versioning based on the manual SKUs seems better than non-systematically assigning sequential version numbers. Otherwise it will either end up in a situations when the higher version represents an older sets, or the versions for existing sets will have to be modified when an older manual is added to the pool.
+But even considering all the above, versioning based on the manual SKUs seems better than non-systematically assigning sequential version numbers. Otherwise it will either end up in situations when the higher version represents an older sets, or the versions for existing sets will have to be modified when an older manual is added to the pool.

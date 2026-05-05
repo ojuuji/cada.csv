@@ -12,4 +12,9 @@ layout: default
 
 {% include content/set_version_summary.html set=page.set set_version=page.set_version print_notes=true %}
 
-<a href="bom">BOM pages</a>
+{% if page.set_version.bom_pages %}
+<p><a href="bom">BOM pages</a></p>
+{% endif %}
+{% if page.set_version.inventory %}
+<p><a href="inventory">Inventory</a></p>
+{% endif %}

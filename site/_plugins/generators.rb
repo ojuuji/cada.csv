@@ -35,6 +35,7 @@ module Jekyll
         set["versions"].each do |version|
           site.pages << SetVersionPage.new(site, set, version)
           site.pages << InventoryCsv.new(site, set, version) unless version["inventory"].nil?
+          site.pages << InventoryPage.new(site, set, version) unless version["inventory"].nil?
           site.pages << BomPage.new(site, set, version)
         end
       end
@@ -57,9 +58,23 @@ module Jekyll
     def initialize(site, set, version)
       csv = "#{set["set_num"]}-#{version["version"]}.csv"
       super(site, site.source, "sets/#{set["set_num"]}/#{version["version"]}", csv)
+      data["layout"] = "inventory_csv"
+      data["type"] = "inventory_csv"
+      data["inventory"] = version["inventory"]
+    end
+  end
+
+  class InventoryPage < CcPage
+    def initialize(site, set, version)
+      dir = "sets/#{set["set_num"]}/#{version["version"]}/inventory"
+      super(site, site.source, dir, "index.html")
       data["layout"] = "inventory"
       data["type"] = "inventory"
+      data["title"] = "#{set["set_num"]}/#{version["version"]} - Inventory"
+      data["breadcrumb_title"] = "inventory"
       data["inventory"] = version["inventory"]
+      data["set"] = set
+      data["set_version"] = version
     end
   end
 

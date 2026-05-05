@@ -43,9 +43,9 @@ module Jekyll
       when "url_js"     then "function(arg) { return `/pieces/${arg#{piece_num}}/`; }"
       when "url_prefix" then "/pieces/"
       when "href"       then %(<a href="/pieces/#{piece_num}/">#{piece_num}</a>)
-      # when "img"        then "#{img_prefix}#{img_suffix(piece_num)}"
+      when "img"        then "#{img_prefix}#{img_suffix(piece_num)}"
       when "img_prefix" then img_prefix
-      when "img_suffix" then "\"#{img_suffix(piece_num)}\""
+      when "img_suffix" then img_suffix(piece_num)
       else raise SyntaxError, "invalid type: #{type.inspect}"
       end
     end
@@ -61,8 +61,9 @@ module Jekyll
         parent = case data.fetch("type", nil)
                  when "set"         then "Sets"
                  when "set_version" then data["set"]["set_num"]
-                 when "bom"   then "#{data["set"]["set_num"]}/#{data["set_version"]["version"]}"
-                 when "piece" then "Pieces"
+                 when "piece"       then "Pieces"
+                 when "bom", "inventory"
+                   "#{data["set"]["set_num"]}/#{data["set_version"]["version"]}"
                  end
       end
 
@@ -71,12 +72,13 @@ module Jekyll
 
     def img_prefix
       site = @context.registers[:site]
-      "#{site.config["cdn_url"]}/pieces/#{site.config["normalized_imgwh"]}/"
+      wh = site.config["ppv_wh"]
+      "#{site.config["cdn_url"]}/pieces/#{wh}x#{wh}/"
     end
 
     def img_suffix(piece_num)
       piece = pieces[piece_num]
-      piece["ts"].nil? ? nil : "#{piece_num}.png?#{piece["ts"]}"
+      piece.nil? or piece["ts"].nil? ? nil : "#{piece_num}.png?#{piece["ts"]}"
     end
 
     def pieces
