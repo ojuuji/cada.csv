@@ -40,6 +40,9 @@
 }
 
 .theme-toggle {
+  width: 100%;
+  border-radius: 0;
+  text-align: start;
   @include focus-ring-inset;
 
   .theme-icon {
