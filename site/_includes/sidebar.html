@@ -1,4 +1,4 @@
-<ul class="nav flex-column">
+<ul class="nav flex-column h-100">
 {%- assign last_group = nil %}
 {%- for item in site.data.nav %}
   {%- if item.nav_parent != last_group %}
@@ -13,6 +13,12 @@
   {%- endif %}
   </li>
 {%- endfor %}
+  <li class="nav-item mt-auto pt-3">
+    <button class="btn btn-link nav-link theme-toggle">
+      <i class="bi theme-icon"></i>
+      <span class="theme-label"></span>
+    </button>
+  </li>
 </ul>
 
 <div class="d-flex d-md-none align-items-center position-relative mt-2">

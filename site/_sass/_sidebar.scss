@@ -1,3 +1,7 @@
+.sidebar .nav-link {
+  @include focus-ring-inset;
+}
+
 .sidebar {
   font-size: $font-size-sm;
 
@@ -29,16 +33,28 @@
 
     ul.nav {
       display: block;
-      columns: 2 8rem;
-      column-gap: map-get($spacers, 4);
+      columns: 2 9rem;
+      column-gap: 0;
+    }
+  }
+}
 
-      > li {
-        break-inside: avoid;
+.theme-toggle {
+  @include focus-ring-inset;
 
-        &.nav-section {
-          break-before: column;
-        }
-      }
+  .theme-icon {
+    opacity: 0.5;
+    transition: $transition-fade;
+  }
+
+  .theme-label {
+    opacity: 0;
+    transition: $transition-fade;
+  }
+
+  &:hover, &:focus-visible {
+    .theme-icon, .theme-label {
+      opacity: 1;
     }
   }
 }
