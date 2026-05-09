@@ -1,0 +1,46 @@
+.filter-container {
+  @include media-breakpoint-up(md) {
+    width: 25rem;
+    margin: $focus-ring-width $focus-ring-width $focus-ring-width auto;
+  }
+}
+
+.tabulator {
+  font-size: $font-size-sm !important;
+
+  .tabulator-header {
+    .tabulator-col {
+      &.tabulator-sortable .tabulator-col-title {
+        padding-right: 1rem !important;
+      }
+      .tabulator-col-content {
+        padding: map-get($spacers, 2) !important;
+      }
+    }
+  }
+
+  .tabulator-row-even {
+    background-color: rgba(var(--bs-emphasis-color-rgb), $table-striped-bg-factor) !important;
+  }
+
+  .tabulator-cell {
+    padding: map-get($spacers, 1) !important;
+
+    &.col-piece-num {
+      padding-inline: map-get($spacers, 2) !important;
+      font-family: var(--bs-font-monospace) !important;
+    }
+
+    &.col-desc {
+      padding-inline: map-get($spacers, 2) !important;
+    }
+  }
+
+  .tabulator-footer {
+    background-color: transparent !important;
+
+    .tabulator-page.active {
+      background-color: var(--bs-primary) !important;
+    }
+  }
+}

@@ -1,0 +1,26 @@
+.table {
+  font-size: $font-size-sm !important;
+  --bs-table-color: var(--bs-body-color);
+  --bs-table-striped-color: var(--bs-body-color);
+}
+
+.table-wide-2 th, .table-wide-2 td {
+  min-width: 5rem;
+
+  &:nth-child(2) {
+    width: 100%;
+  }
+}
+
+.table-downloads {
+  td:first-child {
+    font-family: var(--bs-font-monospace);
+    width: 100%;
+  }
+
+  td:not(:first-child) {
+    padding-inline: map-get($spacers, 4);
+    min-width: 0;
+    font-variant: small-caps;
+  }
+}

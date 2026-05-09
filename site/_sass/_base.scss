@@ -1,0 +1,41 @@
+main {
+  padding: $main-padding;
+  min-width: 0;
+}
+
+h1 {
+  font-weight: $font-weight-light;
+}
+
+h2 {
+  margin-top: map-get($spacers, 4);
+}
+
+dl {
+  display: grid;
+  grid-template: auto / 8rem 1fr;
+}
+
+dt, dd {
+  margin: map-get($spacers, 1) 0;
+}
+
+dt {
+  grid-column: 1;
+  font-weight: $font-weight-medium;
+  text-align: right;
+
+  &::after {
+    content: ":";
+  }
+}
+
+dd {
+  grid-column: 2;
+  margin-bottom: 0;
+  margin-left: map-get($spacers, 3);
+}
+
+footer a {
+  color: $body-color;
+}
