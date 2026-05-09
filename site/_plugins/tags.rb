@@ -54,5 +54,16 @@ module Jekyll
 
       Liquid::Template.register_tag("set", self)
     end
+
+    class IncludeGlob < Liquid::Tag
+      def render(context)
+        site = context.registers[:site]
+        source = site.source
+
+        Dir.glob(File.join(source, @markup.strip)).sort.map! { |file| File.read(file) }.join("\n")
+      end
+
+      Liquid::Template.register_tag("include_glob", self)
+    end
   end
 end
