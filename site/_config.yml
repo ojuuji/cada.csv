@@ -1,8 +1,7 @@
 liquid:
   error_mode: strict
   strict_filters: true
-  # just-the-docs is not designed to work with strict_variables
-  # strict_variables: true
+  strict_variables: true
 
 strict_front_matter: true
 timezone: UTC

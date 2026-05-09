@@ -31,7 +31,8 @@ The following files are available for download:
 `pieces.csv`{: .fs-5 } columns:
 
 - `piece_num`: [the piece number]({% link about/piece_numbers/index.md %})
-- `img_url`: the URL of {{ site.normalized_imgwh }} normalized piece image. To get URL for the best available raw images, remove "/{{ site.normalized_imgwh }}" from these URLs. These raw images are also provided via `piece_images` archive.
+{%- assign img_xy = site.ppv_wh | append: "x" | append: site.ppv_wh %}
+- `img_url`: the URL of {{ img_xy }} normalized piece image. To get URL for the best available raw images, remove "/{{ img_xy }}" from these URLs. These raw images are also provided via `piece_images` archive.
 
 `aliases.csv`{: .fs-5 } columns:
 
