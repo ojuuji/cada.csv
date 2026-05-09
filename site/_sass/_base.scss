@@ -1,5 +1,5 @@
 main {
-  padding: $main-padding;
+  padding: map-get($spacers, 5) $main-padding-lr;
   min-width: 0;
 }
 

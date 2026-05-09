@@ -1,0 +1,5 @@
+{%- if include.page contains "breadcrumb_title" %}
+{{- include.page.breadcrumb_title }}
+{%- else %}
+{{- include.page.title }}
+{%- endif -%}

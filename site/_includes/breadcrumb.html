@@ -1,0 +1,13 @@
+{%- assign parents = page | parents %}
+{%- unless parents == empty %}
+<nav aria-label="breadcrumb" class="position-absolute pt-2 ps-4">
+  <ol class="breadcrumb">
+  {%- for parent in parents %}
+    <li class="breadcrumb-item">
+      <a href="{{ parent.url | relative_url }}">{% include content/breadcrumb_title.html page=parent %}</a>
+    </li>
+  {%- endfor %}
+    <li class="breadcrumb-item active" aria-current="page">{% include content/breadcrumb_title.html page=page %}</li>
+  </ol>
+</nav>
+{%- endunless %}
