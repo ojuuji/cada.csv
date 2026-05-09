@@ -3,12 +3,9 @@
     const code = block.querySelector('pre code');
     if (!code) return;
 
-    block.style.position = 'relative';
-
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = 'btn btn-sm btn-outline-secondary position-absolute top-0 end-0 m-2';
-    btn.id = 'copy';
+    btn.className = 'btn btn-sm btn-outline-secondary copy-btn';
     btn.setAttribute('aria-label', 'Copy code');
     btn.innerHTML = '<i class="bi bi-clipboard"></i>';
 

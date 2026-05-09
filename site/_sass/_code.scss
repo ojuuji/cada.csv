@@ -1,13 +1,19 @@
-.highlighter-rouge div.highlight {
+.highlighter-rouge {
   border: 1px solid var(--bs-border-color);
   border-radius: var(--bs-border-radius);
+  overflow: hidden;
+  position: relative;
 
-  pre.highlight {
+  div.highlight pre.highlight {
     margin: 0;
     padding: map-get($spacers, 3);
   }
 
-  button#copy {
+  button.copy-btn {
+    position: absolute;
+    top: 0;
+    right: 0;
+    margin: map-get($spacers, 2);
     --bs-btn-border-color: transparent;
   }
 }
