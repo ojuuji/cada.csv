@@ -1,11 +1,12 @@
 ---
 title: Contribute
-nav_order: 5
+nav_parent:
+nav_order: 3
 ---
 
 <p>If you own some {%ca%} sets that are not yet catalogued, you can contribute by sending their bill of materials (photos of the parts list).</p>
 
-<p>To check if the set is not catalogued, locate the manual SKU on the back of the manual. It starts with either <em>"403AR"</em> or <em>"06.03.00"</em>, followed by the set number and a version number, e.g., <em>403ARC560280001</em> or <em>06.03.00C81011.01</em>.</p>
+<p>To check if the set is not catalogued, locate the manual SKU on the back of the manual. It starts with either <em>"403AR"</em> or <em>"06.03.00"</em>, followed by the set number and a version number, for example, <code>403ARC560280001</code> or <code>06.03.00C81011.01</code>.</p>
 
 <noscript>
 <p>All SKUs are listed here: <a href="{% link contribute/manual_sku_list/index.md %}">List of the Manual SKUs</a> so you can search manually.</p>
@@ -15,11 +16,13 @@ nav_order: 5
 
 <p id="sku_note">Enter SKU in the input box or search it manually here: <a href="{% link contribute/manual_sku_list/index.md %}">List of the Manual SKUs</a>.</p>
 
-<p>SKU: <input id="sku_input" type="text" placeholder="Enter SKU" style="width:200px;"> <button id="check_sku" disabled>Check</button></p>
+<div class="input-group">
+  <span class="input-group-text">SKU</span>
+  <input id="sku_input" type="text" class="form-control" placeholder="Enter SKU">
+  <button id="check_sku" class="btn btn-outline-primary" disabled>Check</button>
+</div>
 
-<p id="sku_found" class="info d-none">This set version is already catalogued.</p>
-<p id="sku_notfound" class="highlight d-none">This set version is not yet catalogued.</p>
-<p id="sku_error" class="error d-none">Hello</p>
+<div id="sku_status" class="alert d-none mt-3" role="alert"></div>
 
 </div>
 
@@ -29,20 +32,13 @@ document.getElementById("sku_auto").classList.remove("d-none");
 
 const input = document.getElementById("sku_input");
 const button = document.getElementById("check_sku");
-const status_found = document.getElementById("sku_found");
-const status_notfound = document.getElementById("sku_notfound");
-const status_error = document.getElementById("sku_error");
+const status = document.getElementById("sku_status");
 
-const hideStatus = () => {
-  status_found.classList.add("d-none");
-  status_notfound.classList.add("d-none");
-  status_error.classList.add("d-none");
-};
-hideStatus();
+status.classList.add("d-none");
 
 input.addEventListener("input", () => {
   button.disabled = input.value.trim() === "";
-  hideStatus();
+  status.classList.add("d-none");
 });
 
 const skuList = [
@@ -55,21 +51,25 @@ const skuList = [
 ];
 
 button.addEventListener("click", () => {
+  status.classList.forEach(c => { if (c.startsWith("alert-")) status.classList.remove(c); });
   const sku = input.value.trim();
   if (!sku) {
-    status_error.textContent = "Please enter an SKU.";
-    status_error.classList.remove("d-none");
+    status.textContent = "Please enter an SKU.";
+    status.classList.add("alert-danger");
   }
   else if (!/^(403ARC\d{9}|06\.03\.00C\d{5}\.\d{2})$/.test(sku)) {
-    status_error.textContent = "Invalid SKU format.";
-    status_error.classList.remove("d-none");
+    status.textContent = "Invalid SKU format.";
+    status.classList.add("alert-danger");
   }
   else if (skuList.includes(sku)) {
-    status_found.classList.remove("d-none");
+    status.textContent = "This set version is already catalogued.";
+    status.classList.add("alert-info");
   }
   else {
-    status_notfound.classList.remove("d-none");
+    status.textContent = "This set version is not yet catalogued.";
+    status.classList.add("alert-warning");
   }
+  status.classList.remove("d-none");
 });
 
 </script>

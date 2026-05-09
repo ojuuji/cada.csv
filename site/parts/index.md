@@ -1,8 +1,7 @@
 ---
 title: Parts
-parent: Explore
-permalink: /parts/
-nav_order: 3
+nav_parent: Explore
+nav_order: 13
 ---
 
 |PartNum|Name|NumPcs|
@@ -10,4 +9,4 @@ nav_order: 3
 {%- for part in site.data.parts %}
 |[{{ part.part_num }}](/parts/{{ part.part_num }})|{{ part.name }}|{{ part.pieces | size }}|
 {%- endfor %}
-{: .lh-tight .table-wide-2 }
+{: .table .table-striped .table-bordered .table-wide-2 }

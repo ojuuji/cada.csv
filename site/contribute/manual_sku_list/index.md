@@ -1,6 +1,5 @@
 ---
 title: List of the Manual SKUs
-nav_exclude: true
 ---
 
 Here is a list of known manual SKUs.

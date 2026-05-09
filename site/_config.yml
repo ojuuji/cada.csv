@@ -15,6 +15,7 @@ exclude:
 
 title: cada.csv
 email: ojuuji@gmail.com
+lang: en
 description: An unofficial collection of CaDA set inventories and related info.
 baseurl: ""
 url: "https://cadacsv.com"
@@ -24,30 +25,13 @@ ppv_wh: 85
 # cspell:disable-next-line
 repository: ojuuji/cada.csv
 
-theme: just-the-docs
-
-# aux_links:
-#   "cada.csv on GitHub":
-#     - "https://github.com/ojuuji/cada.csv"
-
 # TODO: last_modified_date for sets and pieces
-last_edit_timestamp: true
-last_edit_time_format: "%b %e %Y"
+# last_edit_timestamp: true
+# last_edit_time_format: "%b %e %Y"
 
-# If enabled, this somehow leads to corrupted 'set' layout rendering
-heading_anchors: false
-
-compress_html:
-  ignore:
-    envs: [development, test]
-
-callouts:
-  highlight:
-    color: yellow
-  info:
-    color: blue
-  error:
-    color: red
+# TODO with custom theme
+# # If enabled, this somehow leads to corrupted 'set' layout rendering
+# heading_anchors: false
 
 defaults:
   - scope:

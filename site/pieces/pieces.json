@@ -1,0 +1,9 @@
+---
+layout:
+---
+[
+{%- for piece in site.data.pieces -%}
+{"img":"{{ piece.piece_num | piece: "img_suffix" }}","piece_num":"{{ piece.piece_num }}","desc":"{{ piece.name }}","num_sets":{{ piece.sets | size }}}
+{%- unless forloop.last %},{% endunless -%}
+{%- endfor -%}
+]

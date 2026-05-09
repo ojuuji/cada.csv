@@ -3,11 +3,19 @@
 require "jekyll"
 
 module Jekyll
-  class CcPage < PageWithoutAFile
-    def initialize(site, base, dir, name)
-      super
-      data["nav_exclude"] = true
-      data["has_toc"] = false  # generation speed up
+  class NavigationGenerator < Generator
+    def generate(site)
+      site.data["nav"] = site.pages
+        .select  { |page| page.data.key?("nav_parent") }
+        .sort_by { |page| page.data["nav_order"] || Float::INFINITY }
+        .map do |page|
+          {
+            "title"      => page.data["title"],
+            "url"        => page.url,
+            "nav_parent" => page.data["nav_parent"],
+            "nav_order"  => page.data["nav_order"],
+          }
+        end
     end
   end
 
@@ -19,7 +27,7 @@ module Jekyll
     end
   end
 
-  class SetPage < CcPage
+  class SetPage < PageWithoutAFile
     def initialize(site, set)
       super(site, site.source, "sets/#{set["set_num"]}", "index.html")
       data["layout"] = "set"
@@ -42,7 +50,7 @@ module Jekyll
     end
   end
 
-  class SetVersionPage < CcPage
+  class SetVersionPage < PageWithoutAFile
     def initialize(site, set, version)
       super(site, site.source, "sets/#{set["set_num"]}/#{version["version"]}", "index.html")
       data["layout"] = "set_version"
@@ -54,7 +62,7 @@ module Jekyll
     end
   end
 
-  class InventoryCsv < CcPage
+  class InventoryCsv < PageWithoutAFile
     def initialize(site, set, version)
       csv = "#{set["set_num"]}-#{version["version"]}.csv"
       super(site, site.source, "sets/#{set["set_num"]}/#{version["version"]}", csv)
@@ -64,7 +72,7 @@ module Jekyll
     end
   end
 
-  class InventoryPage < CcPage
+  class InventoryPage < PageWithoutAFile
     def initialize(site, set, version)
       dir = "sets/#{set["set_num"]}/#{version["version"]}/inventory"
       super(site, site.source, dir, "index.html")
@@ -78,7 +86,7 @@ module Jekyll
     end
   end
 
-  class BomPage < CcPage
+  class BomPage < PageWithoutAFile
     def initialize(site, set, version)
       super(site, site.source, "sets/#{set["set_num"]}/#{version["version"]}/bom", "index.html")
       data["layout"] = "bom"
@@ -98,7 +106,7 @@ module Jekyll
     end
   end
 
-  class PiecePage < CcPage
+  class PiecePage < PageWithoutAFile
     def initialize(site, piece)
       super(site, site.source, "pieces/#{piece["piece_num"]}", "index.html")
       data["layout"] = "piece"
@@ -116,7 +124,7 @@ module Jekyll
     end
   end
 
-  class PartPage < CcPage
+  class PartPage < PageWithoutAFile
     def initialize(site, part)
       super(site, site.source, "parts/#{part["part_num"]}", "index.html")
       data["layout"] = "part"

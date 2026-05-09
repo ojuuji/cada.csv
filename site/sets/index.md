@@ -1,8 +1,7 @@
 ---
 title: Sets
-parent: Explore
-permalink: /sets/
-nav_order: 1
+nav_parent: Explore
+nav_order: 11
 ---
 
 |SetNum|Title|NumPcs|
@@ -10,4 +9,4 @@ nav_order: 1
 {%- for set in site.data.sets %}
 |{% set {{set.set_num}} %}|{{ set.title }}|{{ set.total_box | default: 'n/a' }}|
 {%- endfor %}
-{: .lh-tight .table-wide-2 }
+{: .table .table-striped .table-bordered .table-wide-2 }

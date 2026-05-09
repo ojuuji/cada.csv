@@ -1,25 +1,27 @@
 ---
 title: Pieces
-parent: Explore
-permalink: /pieces/
-nav_order: 2
+nav_parent: Explore
+nav_order: 12
 ---
-<link href="https://unpkg.com/tabulator-tables@6.4.0/dist/css/tabulator_simple.min.css" rel="stylesheet">
 
-<div class="filter-container">
-  <input type="text" id="filter-input" placeholder="Filter..."/>
-  <button id="filter-clear" aria-label="Clear filter">&#x2715;</button>
+{% comment %} <link href="https://unpkg.com/tabulator-tables@6.4.0/dist/css/tabulator_simple.min.css" rel="stylesheet"> {% endcomment %}
+<link href="https://unpkg.com/tabulator-tables@6.4.0/dist/css/tabulator_bootstrap5.min.css" rel="stylesheet">
+
+<div class="filter-container position-relative">
+  <input type="text" class="form-control pe-4" id="filter-input" placeholder="Filter...">
+  <button class="btn btn-link position-absolute top-50 end-0 translate-middle-y pe-2 p-0 d-none" id="filter-clear">
+    <i class="bi bi-x-lg"></i>
+  </button>
 </div>
 
-<div class="table-wrapper">
-<div id="pieces-table"></div>
-</div>
+<div id="pieces-table" class="pt-3"></div>
 
 <script type="text/javascript" src="https://unpkg.com/tabulator-tables@6.4.0/dist/js/tabulator.min.js"></script>
 <script>
+  const rem = num => Math.round(num * parseFloat(getComputedStyle(document.documentElement).fontSize));
   const imgwh = 50;
   const table = new Tabulator("#pieces-table", {
-    ajaxURL:           "{% link explore/pieces/pieces.json %}",
+    ajaxURL:           "{% link pieces/pieces.json %}",
     layout:            "fitColumns",
     rowHeight:         imgwh + 8,
     selectableRows:    false,
@@ -46,14 +48,16 @@ nav_order: 2
         formatter: function(cell) {
           const value = cell.getValue();
           if (!value) return "";
-          return `<img src="{{ "" | piece: "img_prefix" }}${value}" height="${imgwh}px" width="${imgwh}px"/>`;
+          return `<img src="{{ "" | piece: "img_prefix" }}${value}" height="${imgwh}px" width="${imgwh}px" loading="lazy"/>`;
         },
       },
       {
         title:     "Piece #",
         field:     "piece_num",
-        width:     132,
+        width:     rem(9),
         vertAlign: "middle",
+        hozAlign:  "right",
+        headerHozAlign: "right",
         cssClass:  "col-piece-num",
         formatter: "link",
         formatterParams: {
@@ -61,10 +65,11 @@ nav_order: 2
         },
       },
       {
-        title:     "Name",
-        field:     "name",
+        title:     "Description",
+        field:     "desc",
         widthGrow: 1,
         vertAlign: "middle",
+        cssClass:  "col-desc",
       },
       {
         title:     "Sets",
@@ -76,18 +81,17 @@ nav_order: 2
     ],
   });
 
-
   const filterInput = document.getElementById("filter-input");
   const filterClear = document.getElementById("filter-clear");
 
   filterInput.addEventListener("input", function () {
     const value = this.value;
-    filterClear.style.display = value ? "block" : "none";
+    filterClear.classList.toggle("d-none", filterInput.value === "");
 
     if (value) {
       table.setFilter([[
         {field: "piece_num", type: "like", value},
-        {field: "name", type: "like", value},
+        {field: "desc", type: "like", value},
         {field: "num_sets",  type: "like", value},
       ]]);
     }

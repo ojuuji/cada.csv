@@ -1,7 +1,7 @@
 ---
 title: Glossary
-parent: About
-nav_order: 3
+nav_parent: About
+nav_order: 23
 ---
 
 List of terms, their meaning, and related rules followed _in context of this site_.

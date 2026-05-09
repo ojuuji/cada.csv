@@ -54,15 +54,5 @@ module Jekyll
 
       Liquid::Template.register_tag("set", self)
     end
-
-    # Noticeable generation speed up if not using hard-coded {% seo %} tag.
-    # Note, necessary fields (<title> etc.) are included in head_custom.html
-    class Seo < Liquid::Tag
-      def render(_context)
-        ""
-      end
-
-      Liquid::Template.register_tag("seo", self)
-    end
   end
 end

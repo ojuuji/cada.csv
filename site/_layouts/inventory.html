@@ -2,15 +2,14 @@
 layout: default
 ---
 
+<h1>Set {{ page.set.set_num }}/{{ page.set_version.version }} Inventory</h1>
+
 <div class="piece-grid">
-  {% for piece in page.inventory %}
-  <a href="{{ piece.piece_num | piece: "url" }}" title="{{ piece.quantity }}x {{ piece.piece_num }}">
-    <div class="piece-tile">
-      <img src="{{ piece.piece_num | piece: "img" }}" alt="{{ piece.piece_num }}" loading="lazy"
-      {% comment %} width="{{ site.ppv_wh }}" height="{{ site.ppv_wh }}" {% endcomment %}
-      />
-      <span class="piece-desc">{{ piece.quantity }}x {{ piece.piece_num }}</span>
-    </div>
+{% for piece in page.inventory %}
+  {%- assign piece_desc = piece.quantity | append: "x " | append: piece.piece_num %}
+  <a class="piece-tile" href="{{ piece.piece_num | piece: "url" }}" title="{{ piece_desc }}" aria-label="{{ piece_desc }}">
+    <img src="{{ piece.piece_num | piece: "img" }}" alt="{{ piece.piece_num }}" loading="lazy"/>
+    <span class="piece-desc">{{ piece_desc }}</span>
   </a>
-  {% endfor %}
+{% endfor %}
 </div>

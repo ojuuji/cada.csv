@@ -1,0 +1,19 @@
+{% comment %}
+Either page or layout must have title.
+{% endcomment %}
+
+{%- if page contains "title" %}
+{%- assign title = page.title %}
+{%- else %}
+{%- assign title = layout.title %}
+{%- endif -%}
+  <title>{{ title }} - {{ site.title }}</title>
+{%- if page contains "description" %}
+  <meta name="description" content="{{ page.description }}">
+{%- elsif layout contains "description" %}
+  <meta name="description" content="{{ layout.description }}">
+{%- endif %}
+  <link rel="canonical" href="{{ page.url | absolute_url }}">
+{%- if page contains "robots" %}
+  <meta name="robots" content="{{ page.robots }}">
+{%- endif -%}
