@@ -1,9 +1,7 @@
 .navbar-brand {
-  padding-inline: map-get($spacers, 4);
+  padding-inline: map-get($spacers, 3);
+  margin-inline: map-get($spacers, 2);
   font-family: var(--bs-font-monospace);
-  width: 100%;
-  height: 100%;
-  margin-inline: 0;
   @include focus-ring-inset;
 }
 
