@@ -1,7 +1,7 @@
 ---
 title: Glossary
 nav_parent: About
-nav_order: 23
+nav_order: 24
 ---
 
 List of terms, their meaning, and related rules followed _in context of this site_.
@@ -35,15 +35,3 @@ Unique identifier of the set in form `C<NNNNN>` i.e. letter "C" followed by 5 di
 Set numbers on the physical boxes have letter "W" at the end e.g. "C71008W". The same scheme is often used on the Internet. Overall, there is no consistency regarding the set number scheme both globally and even on the official {%ca%} sites.
 
 On {%cc%} the set numbers are always used without "W" letter at the end.
-
-## Set Title
-
-The title of the set in English.
-
-There are no official list of the set titles. Often the set boxes or manuals have titles in English, but some sets have them only in Chinese.
-
-Also, even when set has a title in English on the box, official site may use slightly different title. There are no consistency even between official {%ca%} websites ([decadastore.com](https://decadastore.com/pages/official-website)/[doubleeagle-group.com](https://www.doubleeagle-group.com/cada-bricks)) regarding the sets naming.
-
-So if you are referring to the set it is better to mention [the set number](#set-number).
-
-For the set titles {%cc%} tries to use the shortest reasonable title that is unique across all sets yet provides basic idea of the set.

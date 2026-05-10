@@ -1,7 +1,7 @@
 ---
 title: Sets Versioning
 nav_parent: About
-nav_order: 21
+nav_order: 22
 ---
 
 Many {%ca%} sets have multiple versions. In the most cases, the difference lies in the bill of materials.

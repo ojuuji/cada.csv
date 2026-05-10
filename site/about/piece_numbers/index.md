@@ -1,7 +1,7 @@
 ---
 title: Piece Numbers
 nav_parent: About
-nav_order: 22
+nav_order: 23
 ---
 
 First, ensure you have read [Parts and Pieces]({% link about/glossary/index.md %}#parts-and-pieces) in Glossary.
