@@ -14,8 +14,8 @@
     document.querySelectorAll('.theme-icon').forEach(icon => {
       icon.className = `bi ${themes[theme].icon} theme-icon`;
     });
-    document.querySelectorAll('.theme-label').forEach(label => {
-      label.textContent = themes[theme].label;
+    document.querySelectorAll('.theme-toggle').forEach(btn => {
+      btn.title = themes[theme].label;
     });
   };
 

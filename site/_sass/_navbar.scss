@@ -5,6 +5,19 @@
   @include focus-ring-inset;
 }
 
+.theme-toggle {
+  .theme-icon {
+    opacity: 0.5;
+    transition: $transition-fade;
+  }
+
+  &:hover, &:focus-visible {
+    .theme-icon {
+      opacity: 1;
+    }
+  }
+}
+
 .site-search-icon {
   z-index: 10000;
 }

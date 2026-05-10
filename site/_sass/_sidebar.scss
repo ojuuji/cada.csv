@@ -38,26 +38,3 @@
     }
   }
 }
-
-.theme-toggle {
-  width: 100%;
-  border-radius: 0;
-  text-align: start;
-  @include focus-ring-inset;
-
-  .theme-icon {
-    opacity: 0.5;
-    transition: $transition-fade;
-  }
-
-  .theme-label {
-    opacity: 0;
-    transition: $transition-fade;
-  }
-
-  &:hover, &:focus-visible {
-    .theme-icon, .theme-label {
-      opacity: 1;
-    }
-  }
-}
