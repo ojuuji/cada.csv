@@ -31,3 +31,19 @@
     }
   }
 }
+
+.skip-link {
+  z-index: 10000;
+  position: absolute;
+  width: 16rem;
+  margin: map-get($spacers, 1) calc(50% - 8rem);
+  padding: map-get($spacers, 2) map-get($spacers, 3);
+  background: var(--bs-body-bg);
+  outline: none;
+  border: map-get($border-widths, 3) solid var(--bs-primary);
+  border-radius: $border-radius-lg;
+  text-align: center;
+  font-weight: $font-weight-semibold;
+  text-decoration: none;
+  font-size: $font-size-lg;
+}
