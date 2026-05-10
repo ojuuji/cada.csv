@@ -2,8 +2,6 @@
 layout: default
 ---
 
-<h1>Set {{ page.set.set_num }}/{{ page.set_version.version }} Inventory</h1>
-
 <div class="piece-grid">
 {% for piece in page.inventory %}
   {%- assign piece_desc = piece.quantity | append: "x " | append: piece.piece_num %}

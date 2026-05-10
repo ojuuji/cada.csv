@@ -39,6 +39,7 @@
     "procs",
     "putpixel",
     "pycache",
+    "pytest",
     "rclone",
     "rects",
     "rembg",

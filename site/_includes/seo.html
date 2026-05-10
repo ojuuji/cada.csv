@@ -1,13 +1,4 @@
-{% comment %}
-Either page or layout must have title.
-{% endcomment %}
-
-{%- if page contains "title" %}
-{%- assign title = page.title %}
-{%- else %}
-{%- assign title = layout.title %}
-{%- endif -%}
-  <title>{{ title }} - {{ site.title }}</title>
+  <title>{% include content/page_title.html page=page layout=layout %} - {{ site.title }}</title>
 {%- if page contains "description" %}
   <meta name="description" content="{{ page.description }}">
 {%- elsif layout contains "description" %}

@@ -18,6 +18,7 @@
 			"*/__pycache__": true,
 			".bundle": true,
 			".jekyll-cache": true,
+			".pytest_cache": true,
 			".ruff_cache": true,
 			"_site": true,
 			"node_modules": true,

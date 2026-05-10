@@ -32,7 +32,8 @@ module Jekyll
       super(site, site.source, "sets/#{set["set_num"]}", "index.html")
       data["layout"] = "set"
       data["type"] = "set"
-      data["title"] = set["set_num"]
+      data["title"] = "Set #{set["set_num"]}"
+      data["breadcrumb_title"] = set["set_num"]
       data["set"] = set
     end
   end
@@ -55,7 +56,7 @@ module Jekyll
       super(site, site.source, "sets/#{set["set_num"]}/#{version["version"]}", "index.html")
       data["layout"] = "set_version"
       data["type"] = "set_version"
-      data["title"] = "#{set["set_num"]}/#{version["version"]}"
+      data["title"] = "Set Version #{set["set_num"]}/#{version["version"]}"
       data["breadcrumb_title"] = version["version"]
       data["set"] = set
       data["set_version"] = version
@@ -78,8 +79,8 @@ module Jekyll
       super(site, site.source, dir, "index.html")
       data["layout"] = "inventory"
       data["type"] = "inventory"
-      data["title"] = "#{set["set_num"]}/#{version["version"]} - Inventory"
-      data["breadcrumb_title"] = "inventory"
+      data["title"] = "Set Version #{set["set_num"]}/#{version["version"]} Inventory"
+      data["breadcrumb_title"] = "Inventory"
       data["inventory"] = version["inventory"]
       data["set"] = set
       data["set_version"] = version
@@ -91,8 +92,8 @@ module Jekyll
       super(site, site.source, "sets/#{set["set_num"]}/#{version["version"]}/bom", "index.html")
       data["layout"] = "bom"
       data["type"] = "bom"
-      data["title"] = "#{set["set_num"]}/#{version["version"]} - BOM Pages"
-      data["breadcrumb_title"] = "bom"
+      data["title"] = "Set Version #{set["set_num"]}/#{version["version"]} BOM"
+      data["breadcrumb_title"] = "BOM"
       data["set"] = set
       data["set_version"] = version
     end
@@ -111,7 +112,8 @@ module Jekyll
       super(site, site.source, "pieces/#{piece["piece_num"]}", "index.html")
       data["layout"] = "piece"
       data["type"] = "piece"
-      data["title"] = piece["piece_num"]
+      data["title"] = "Piece #{piece["piece_num"]}"
+      data["breadcrumb_title"] = piece["piece_num"]
       data["piece"] = piece
     end
   end
@@ -129,7 +131,8 @@ module Jekyll
       super(site, site.source, "parts/#{part["part_num"]}", "index.html")
       data["layout"] = "part"
       data["type"] = "part"
-      data["title"] = part["part_num"]
+      data["title"] = "Part #{part["part_num"]}"
+      data["breadcrumb_title"] = part["part_num"]
       data["part"] = part
     end
   end

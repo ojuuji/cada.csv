@@ -1,10 +1,11 @@
 main {
-  padding: map-get($spacers, 5) $main-padding-lr;
+  padding: 2.5rem $main-padding-x;
   min-width: 0;
 }
 
 h1 {
   font-weight: $font-weight-light;
+  padding-bottom: map-get($spacers, 2);
 }
 
 h2 {

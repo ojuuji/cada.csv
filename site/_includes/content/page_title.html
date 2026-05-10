@@ -1,0 +1,9 @@
+{%- comment %}
+Either page or layout must have title.
+{% endcomment -%}
+
+{%- if include.page contains "title" %}
+{{- include.page.title }}
+{%- else %}
+{{- include.layout.title }}
+{%- endif -%}
