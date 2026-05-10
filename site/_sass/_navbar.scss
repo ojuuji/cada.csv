@@ -5,9 +5,32 @@
   @include focus-ring-inset;
 }
 
-.site-search {
-  border: none;
-  border-radius: 0;
-  text-indent: 2.5rem;
-  @include focus-ring-inset;
+.site-search-icon {
+  z-index: 10000;
+}
+
+pagefind-searchbox {
+  --pf-searchbox-max-width: 100%;
+  --pf-text-muted: var(--bs-tertiary-color);
+  --pf-border-radius: 0;
+
+  .pf-searchbox {
+    height: 100% !important;
+
+    .pf-searchbox-input-wrapper {
+      height: 100% !important;
+
+      &::before {
+        all: revert !important;  // remove search icon
+      }
+
+      .pf-searchbox-input {
+        height: 100% !important;
+        padding-inline-start: map-get($spacers, 5) !important;
+        padding-block: $input-btn-padding-y !important;
+        border: none !important;
+        @include focus-ring-inset($important: true);
+      }
+    }
+  }
 }
