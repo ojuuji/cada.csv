@@ -343,11 +343,11 @@ select
             'images'   , json(images)
         )
         order by
-            piece_num
+            part_num, piece_num
     )
 from
     pieces
-    -- (select * from pieces limit 100) pieces
+    -- (select * from pieces limit 500) pieces
 left join
     part_props
 using
