@@ -1,0 +1,7 @@
+{
+  "name": "cada-csv-site",
+  "private": true,
+  "scripts": {
+    "serve": "bundle exec jekyll serve"
+  }
+}

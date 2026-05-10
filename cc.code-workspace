@@ -20,7 +20,7 @@
 			".jekyll-cache": true,
 			".ruff_cache": true,
 			"_site": true,
-			"Gemfile.lock": true,
+			"node_modules": true,
 			"site": true
 		},
 		"html.format.wrapLineLength": 0,
@@ -44,7 +44,7 @@
 		"tasks": [
 			{
 				"label": "Jekyll Serve",
-				"command": "bundle exec jekyll serve",
+				"command": "npm run serve",
 				"options": {"cwd": "site"},
 				"type": "shell",
 				"group": {

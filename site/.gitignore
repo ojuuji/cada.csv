@@ -2,4 +2,4 @@
 .jekyll-cache
 _data
 _site
-Gemfile.lock
+node_modules
