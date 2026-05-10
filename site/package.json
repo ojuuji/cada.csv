@@ -2,9 +2,9 @@
   "name": "cada-csv-site",
   "private": true,
   "scripts": {
-	"pagefind": "npx pagefind --site _site",
-    "build": "bundle exec jekyll build && npm run pagefind",
-    "serve": "npm run build && bundle exec jekyll serve --skip-initial-build"
+    "pagefind": "npx pagefind --site _site",
+    "build": "bundle exec jekyll build",
+    "serve": "bundle exec jekyll serve"
   },
   "devDependencies": {
     "pagefind": "^1.5.2"

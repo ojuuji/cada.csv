@@ -44,7 +44,7 @@
 		"tasks": [
 			{
 				"label": "Jekyll Serve",
-				"command": "npm run serve",
+				"command": "bundle exec jekyll serve",
 				"options": {"cwd": "site"},
 				"type": "shell",
 				"group": {
