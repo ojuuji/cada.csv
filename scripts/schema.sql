@@ -346,7 +346,6 @@ select
     )
 from
     sets
-    -- (select * from sets limit 100) sets
 left join
     set_notes_agg
 using
@@ -417,7 +416,6 @@ select
     )
 from
     pieces
-    -- (select * from pieces limit 500) pieces
 left join
     part_props
 using

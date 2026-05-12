@@ -2,6 +2,7 @@
 
 import argparse
 import csv
+from itertools import islice
 from pathlib import Path
 from pydantic import BaseModel, Field, field_validator, model_validator
 import re
@@ -206,7 +207,7 @@ def import_part(yml: Path, conn: sqlite3.Connection):
             conn.execute("update piece_props set name = ? where piece_num = ?", (name, piece_num))
 
 
-def db():
+def db(limit: int | None):
     print(":: building db ...")
 
     root = Path(__file__).joinpath('../../').resolve()
@@ -216,7 +217,11 @@ def db():
     conn.executescript(root.joinpath('scripts/schema.sql').read_text())
     conn.execute("insert into config values (?, ?, ?)", (CDN_URL, PREVIEW_SIZE[0], PREVIEW_SIZE[1]))
 
-    for ini in root.glob('sets/C*/info.ini'):
+    mandatory = set() if limit is None else {root / f'sets/{s}/info.ini' for s in ['C66010', 'C71008', 'C81011']}
+    for ini in islice(root.glob('sets/C*/info.ini'), limit):
+        import_set(ini, conn)
+        mandatory.discard(ini)
+    for ini in mandatory:  # referenced in docs, would fail the site build if missing
         import_set(ini, conn)
 
     build_aliases(conn)
@@ -233,8 +238,9 @@ def db():
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description="helper utility")
-    parser.add_subparsers(dest='action', required=True).add_parser('db', help="build db")
+    subparser = parser.add_subparsers(dest='action', required=True).add_parser('db', help="build db")
+    subparser.add_argument('--limit', type=int, default=None, help="limit number of sets to import")
     args = parser.parse_args()
-    db()
+    db(args.limit)
 
     print(":: done")
