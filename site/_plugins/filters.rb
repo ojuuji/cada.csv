@@ -6,32 +6,22 @@ require "set"
 module Jekyll
   module CcFilters
     def parents(page)
-      site  = @context.registers[:site]
-      pages = site.pages
-
+      pages = @context.registers[:site].pages
       parents = []
       visited = Set.new
-      current_title = fetch_parent(page)
+      title = page.fetch("parent", nil)
 
       loop do
-        break if current_title.nil? || current_title.strip.empty?
+        break if title.nil? || title.strip.empty?
+        raise ArgumentError, "circular ref at #{title.inspect}" if visited.include?(title)
 
-        if visited.include?(current_title)
-          Jekyll.logger.warn "parents filter:", "Circular ref via #{current_title.inspect} parent"
-          break
-        end
+        visited.add(title)
 
-        visited.add(current_title)
-
-        parent = pages.find { |p| p.data.fetch("title", nil) == current_title }
-
-        if parent.nil?
-          Jekyll.logger.warn "parents filter:", "Parent #{current_title.inspect} not found"
-          break
-        end
+        parent = pages.find { |p| p.data.fetch("title", nil) == title }
+        raise ArgumentError, "parent #{title.inspect} not found" if parent.nil?
 
         parents.unshift(parent)
-        current_title = fetch_parent(parent.data)
+        title = parent.data.fetch("parent", nil)
       end
 
       parents
@@ -45,25 +35,6 @@ module Jekyll
     end
 
     private
-
-    def fetch_parent(data)
-      parent = data.fetch("parent", nil)
-
-      # Regular way takes forever to generate for all sets and pieces. So, since
-      # we need the parents chain only for breadcrumbs, do it manually.
-      if parent.nil?
-        parent = case data.fetch("type", nil)
-                 when "set"         then "Sets"
-                 when "set_version" then "Set #{data["set"]["set_num"]}"
-                 when "part"        then "Parts"
-                 when "piece"       then "Pieces"
-                 when "bom", "inventory"
-                   "Set Version #{data["set"]["set_num"]}/#{data["set_version"]["version"]}"
-                 end
-      end
-
-      parent
-    end
 
     def img(piece_num, size = "pv")
       piece = pieces[piece_num]

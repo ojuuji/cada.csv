@@ -2,4 +2,18 @@
 layout: page
 ---
 
-Piece {{ page.piece.piece_num }}
+<div class="d-flex gap-3">
+  <a href="{{ page.piece.img }}">
+    <img src="{{ page.piece.preview.img }}" alt="{{ page.piece.piece_num }}" width="{{ page.piece.preview.width }}" height="{{ page.piece.preview.height }}">
+  </a>
+  <dl>
+    <dt>Part</dt>
+    <dd><a href="/parts/{{ page.piece.part_num }}/">{{ page.piece.part_num }}</a></dd>
+    <dt>Sets</dt>
+    <dd><a href="sets/">{{ page.piece.sets | group_by: 'set_num' | size }}</a></dd>
+    <dt>Set Versions</dt>
+    <dd><a href="set_versions/">{{ page.piece.sets | size }}</a></dd>
+    <dt>Images</dt>
+    <dd><a href="images/">{{ page.piece.images | size }}</a></dd>
+  </dl>
+</div>
