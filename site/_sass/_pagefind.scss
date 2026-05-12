@@ -3,9 +3,24 @@
 }
 
 pagefind-searchbox {
-  --pf-searchbox-max-width: 100%;
-  --pf-text-muted: var(--bs-tertiary-color);
-  --pf-border-radius: 0;
+  --pf-searchbox-max-width:  100%;
+  --pf-border-radius:        0;
+
+  --pf-text:                 var(--bs-body-color);
+  --pf-text-secondary:       var(--bs-secondary-color);
+  --pf-text-muted:           var(--bs-tertiary-color);
+  --pf-background:           var(--bs-body-bg);
+  --pf-border:               var(--bs-border-color);
+  --pf-border-focus:         var(--bs-border-color-translucent);
+  --pf-skeleton:             var(--bs-tertiary-bg);
+  --pf-skeleton-shine:       var(--bs-secondary-bg);
+  --pf-hover:                var(--bs-tertiary-bg);
+  --pf-mark:                 var(--bs-body-color);
+  --pf-outline-focus:        var(--bs-focus-ring-color);
+
+  --pf-shadow-sm:            var(--bs-box-shadow-sm);
+  --pf-shadow-md:            var(--bs-box-shadow);
+  --pf-shadow-lg:            var(--bs-box-shadow-lg);
 
   .pf-searchbox {
     height: 100% !important;
