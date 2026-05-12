@@ -2,9 +2,8 @@
 layout: default
 ---
 
-{% assign prefix = site.cdn_url | append: "/sets/" | append: page.set.set_num | append: "/" | append: page.set_version.version | append: "/bom/" %}
 {% for bom_page in page.set_version.bom_pages %}
-  <a href="{{ prefix }}{{ bom_page.img }}?{{ bom_page.ts }}">
-    <img src="{{ prefix }}{{ bom_page.preview.img }}?{{ bom_page.preview.ts }}" width="{{ bom_page.preview.width }}" height="{{ bom_page.preview.height }}" alt="BOM page {{ forloop.index }}"/>
+  <a href="{{ bom_page.img }}">
+    <img src="{{ bom_page.preview.img }}" width="{{ bom_page.preview.width }}" height="{{ bom_page.preview.height }}" alt="BOM page {{ forloop.index }}"/>
   </a>
 {% endfor %}

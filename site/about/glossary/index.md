@@ -10,7 +10,8 @@ List of terms, their meaning, and related rules followed _in context of this sit
 
 Bill of materials, or BOM. This is a list of pieces used in the set.
 
-Every {%ca%} set has a BOM at the end of one of its paper manuals: [example]({% bom C51009/4 p43-ext-000.jpg %}).
+{% assign img = site.data.sets | where: "set_num", "C51009" | map: "versions" | first | where: "version", "4" | first | map: "bom_pages" | first | map: "img" | first %}
+Every {%ca%} set has a BOM at the end of one of its paper manuals: [example]({{ img }}).
 
 For larger sets BOM can span multiple pages.
 
@@ -30,7 +31,7 @@ Piece is an actual implementation of a part, existing in a real world. For examp
 
 ## Set Number
 
-Unique identifier of the set in form `C<NNNNN>` i.e. letter "C" followed by 5 digits, for example, {% set C71008 %}.
+Unique identifier of the set in form `C<NNNNN>` i.e. letter "C" followed by 5 digits, for example, [C71008]({% link sets/C71008/index.html %}).
 
 Set numbers on the physical boxes have letter "W" at the end e.g. "C71008W". The same scheme is often used on the Internet. Overall, there is no consistency regarding the set number scheme both globally and even on the official {%ca%} sites.
 

@@ -26,12 +26,25 @@
   .tabulator-cell {
     padding: map-get($spacers, 1) !important;
 
+    &.col-piece-img img {
+      width: 50px;
+      height: auto;
+    }
+
+    // &.col-piece-img img {
+    //   filter: drop-shadow(0 0 3px rgba(128,128,128,0.5));
+    // }
+    // [data-theme="dark"] &.col-piece-img img {
+    //   filter: drop-shadow(0 0 3px rgba(255,255,255,0.5));
+    //   background: #e0e0e0;
+    // }
+
     &.col-piece-num {
       padding-inline: map-get($spacers, 2) !important;
       font-family: var(--bs-font-monospace) !important;
     }
 
-    &.col-desc {
+    &.col-piece-desc {
       padding-inline: map-get($spacers, 2) !important;
     }
   }

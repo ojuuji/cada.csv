@@ -7,7 +7,6 @@
 /* Calculated custom variables */
 $main-padding-x: map-get($spacers, 4);
 $body-whole-width: calc($tile-size * $tile-count + 2 * $main-padding-x + $body-left-width + 1rem);
-$ppv-wh: {{ site.ppv_wh }}px;
 
 @import "base";
 @import "layout";

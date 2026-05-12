@@ -37,15 +37,9 @@ module Jekyll
       parents
     end
 
-    def piece(piece_num, type = "url")
+    def piece(piece_num, type = "img", size = "pv")
       case type
-      when "url"        then "/pieces/#{piece_num}"
-      when "url_js"     then "function(arg) { return `/pieces/${arg#{piece_num}}/`; }"
-      when "url_prefix" then "/pieces/"
-      when "href"       then %(<a href="/pieces/#{piece_num}/">#{piece_num}</a>)
-      when "img"        then "#{img_prefix}#{img_suffix(piece_num)}"
-      when "img_prefix" then img_prefix
-      when "img_suffix" then img_suffix(piece_num)
+      when "img" then img(piece_num, size)
       else raise SyntaxError, "invalid type: #{type.inspect}"
       end
     end
@@ -71,15 +65,9 @@ module Jekyll
       parent
     end
 
-    def img_prefix
-      site = @context.registers[:site]
-      wh = site.config["ppv_wh"]
-      "#{site.config["cdn_url"]}/pieces/#{wh}x#{wh}/"
-    end
-
-    def img_suffix(piece_num)
+    def img(piece_num, size = "pv")
       piece = pieces[piece_num]
-      piece.nil? or piece["ts"].nil? ? nil : "#{piece_num}.png?#{piece["ts"]}"
+      piece.dig(*(size == "pv" ? %w(preview img) : ["img"]))
     end
 
     def pieces

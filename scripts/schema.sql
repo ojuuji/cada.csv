@@ -1,3 +1,4 @@
+create table config(cdn_url TEXT, pv_width INTEGER, pv_height INTEGER);
 create table sets (set_num TEXT, title TEXT, num_pieces INTEGER);
 create table set_notes (set_num TEXT, note TEXT);
 create table set_versions (set_num TEXT, version TEXT, num_pieces INTEGER, bom TEXT, has_w INTEGER);
@@ -85,6 +86,40 @@ create view ts_dupes as
     having count(*) > 1
 ;
 
+create view cdn_pv_prefix as
+    select cdn_url || '/pieces/'  || pv_width || 'x' || pv_height || '/' piece_pv
+      from config
+;
+
+create view aliases_csv as
+    select *
+      from aliases
+     where piece_num != alias
+     order by piece_num, alias
+;
+
+create view inventories_csv as
+    select *
+      from canonical_inventories
+     order by set_num, version, piece_num
+;
+
+create view sets_csv as
+    select *
+      from sets
+     order by set_num
+;
+
+create view pieces_csv as
+    select piece_num
+        -- due to i.piece_num it will be empty if no image exist - join is only for this
+         , (select * from cdn_pv_prefix) || i.piece_num || '.png' img_url
+      from pieces
+      left join canonical_piece_images i
+     using (piece_num, ts)
+     order by piece_num
+;
+
 create view sets_json as
 with
     set_version_refs_agg as (
@@ -127,21 +162,29 @@ with
         group by
             set_num, version
     ),
+    bom_base_url_agg as (
+        select
+            set_num,
+            version,
+            (select cdn_url from config) || '/sets/' || set_num || '/' || version || '/bom/' bom_base_url
+        from
+            bom
+        group by
+            set_num, version
+    ),
     bom_pages_agg as (
         select
             set_num,
             version,
             json_group_array(
                 json_object(
-                    'img'    , img,
+                    'img'    , bom_base_url || img || '?' || ts,
                     'width'  , width,
                     'height' , height,
-                    'ts'     , ts,
                     'preview', json_object(
-                        'img'   , pv_img,
+                        'img'   , bom_base_url || pv_img || '?' || pv_ts,
                         'width' , pv_width,
-                        'height', pv_height,
-                        'ts'    , pv_ts
+                        'height', pv_height
                     )
                 )
                 order by
@@ -149,6 +192,10 @@ with
             ) bom_pages
         from
             bom
+        join
+            bom_base_url_agg
+        using
+            (set_num, version)
         group by
             set_num, version
     ),
@@ -184,6 +231,16 @@ with
         group by
             set_num, version
     ),
+    piece_image_base_url_agg as (
+        select
+            set_num,
+            version,
+            (select cdn_url from config) || '/sets/' || set_num || '/' || version || '/pieces/' piece_image_base_url
+        from
+            piece_images
+        group by
+            set_num, version
+    ),
     piece_images_agg as (
         select
             set_num,
@@ -191,17 +248,24 @@ with
             json_group_array(
                 json_object(
                     'piece_num', piece_num,
-                    'img'      , img,
+                    'img'      , piece_image_base_url || img || '?' || ts,
                     'type'     , type,
                     'width'    , width,
-                    'height'   , height,
-                    'ts'       , ts
+                    'height'   , height
                 )
                 order by
-                    img
+                    part_num
             ) piece_images
         from
             piece_images
+        join
+            piece_props
+        using
+            (piece_num)
+        join
+            piece_image_base_url_agg
+        using
+            (set_num, version)
         group by
             set_num, version
     ),
@@ -318,11 +382,10 @@ with
                 json_object(
                     'set_num', set_num,
                     'version', version,
-                    'img'    , img,
+                    'ts'     , ts,
                     'type'   , type,
                     'width'  , width,
-                    'height' , height,
-                    'ts'     , ts
+                    'height' , height
                 )
                 order by
                     set_num, version, type
@@ -338,7 +401,14 @@ select
             'piece_num', piece_num,
             'name'     , part_props.name || coalesce(', ' || pieces.name, ''),
             'part_num' , part_num,
-            'ts'       , ts,
+            'img'      , (select cdn_url from config) || '/pieces/' || img || '?' || ts,
+            'width'    , width,
+            'height'   , height,
+            'preview', json_object(
+                'img'   , (select * from cdn_pv_prefix) || img || '?' || ts,
+                'width' , (select pv_width from config),
+                'height', (select pv_height from config)
+            ),
             'sets'     , json(sets),
             'images'   , json(images)
         )

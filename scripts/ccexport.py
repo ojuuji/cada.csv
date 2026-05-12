@@ -13,13 +13,11 @@ import sqlite3
 from common import strip_images
 
 ROOT = Path(__file__).parent.parent
-CDN_URL = "https://cdn.cadacsv.com"
-IMG_SIZE = (85, 85)
 
 
-def export_csv(name: str, sql: str, conn: sqlite3.Connection):
+def export_csv(name: str, conn: sqlite3.Connection):
     print(f":: generating {name}.csv ...")
-    cursor = conn.execute(sql)
+    cursor = conn.execute(f'select * from {name}_csv')
     with open(ROOT.joinpath(f'build/{name}.csv'), 'w', newline='', encoding='utf-8') as f:
         writer = csv.writer(f, lineterminator='\n')
         writer.writerow([d[0] for d in cursor.description])
@@ -33,12 +31,7 @@ def export_jekyll(name: str, conn: sqlite3.Connection):
 
 
 def do_aliases(conn: sqlite3.Connection):
-    export_csv('aliases', """
-select *
-  from aliases
- where piece_num != alias
- order by piece_num, alias
-""", conn)
+    export_csv('aliases', conn)
 
 
 def do_all(conn: sqlite3.Connection):
@@ -52,11 +45,7 @@ def do_all(conn: sqlite3.Connection):
 
 
 def do_inventories(conn: sqlite3.Connection):
-    export_csv('inventories', """
-select *
-  from canonical_inventories
- order by set_num, version, piece_num
-""", conn)
+    export_csv('inventories', conn)
 
 
 def do_jekyll_parts(conn: sqlite3.Connection):
@@ -72,22 +61,14 @@ def do_jekyll_sets(conn: sqlite3.Connection):
 
 
 def do_pieces(conn: sqlite3.Connection):
-    export_csv('pieces', f"""
-select piece_num
-    -- this way it will be empty if no image exist - join is only for this
-     , '{CDN_URL}/pieces/{IMG_SIZE[0]}x{IMG_SIZE[1]}/' || i.piece_num || '.png' img_url
-  from pieces
-  left join canonical_piece_images i
- using (piece_num, ts)
- order by piece_num
-""", conn)
+    export_csv('pieces', conn)
 
 
-def resize_image(src: Path, dst_dir: Path):
+def resize_image(src: Path, dst_dir: Path, size: tuple[int, int]):
     with Image.open(src) as img:
-        img.thumbnail(IMG_SIZE, Image.Resampling.HAMMING)
-        result = Image.new('RGBA', IMG_SIZE, (0, 0, 0, 0))
-        offset = ((IMG_SIZE[0] - img.width) // 2, (IMG_SIZE[1] - img.height) // 2)
+        img.thumbnail(size, Image.Resampling.HAMMING)
+        result = Image.new('RGBA', size, (0, 0, 0, 0))
+        offset = ((size[0] - img.width) // 2, (size[1] - img.height) // 2)
         result.paste(img, offset)
         result.save(dst_dir / src.name)
 
@@ -116,11 +97,13 @@ select 'sets/' || set_num || '/' || version || '/pieces/' || img
         shutil.copy2(ROOT.joinpath(row[0]), ROOT.joinpath(row[1]))
 
     print(":: resizing ...")
-    resized = next / f'{IMG_SIZE[0]}x{IMG_SIZE[1]}'
+    preview_size = conn.execute("select pv_width, pv_height from config").fetchone()
+
+    resized = next / f'{preview_size[0]}x{preview_size[1]}'
     resized.mkdir()
 
     with ThreadPoolExecutor() as executor:
-        executor.map(partial(resize_image, dst_dir=resized), next.glob('*.png'))
+        executor.map(partial(resize_image, dst_dir=resized, size=preview_size), next.glob('*.png'))
     # for src in next.glob('*.png'):
     #     resize_image(src, resized)
 
@@ -134,11 +117,7 @@ select 'sets/' || set_num || '/' || version || '/pieces/' || img
 
 
 def do_sets(conn: sqlite3.Connection):
-    export_csv('sets', """
-select *
-  from sets
- order by set_num
-""", conn)
+    export_csv('sets', conn)
 
 
 class Args(argparse.Namespace):

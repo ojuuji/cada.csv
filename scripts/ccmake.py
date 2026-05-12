@@ -12,6 +12,9 @@ import yaml
 
 from common import canonicalize_piece_num, Piece, read_ini
 
+CDN_URL = "https://cdn.cadacsv.com"
+PREVIEW_SIZE = (85, 85)
+
 
 class IniModel(BaseModel):
     model_config = {'extra': 'forbid'}
@@ -211,6 +214,7 @@ def db():
     db.unlink(missing_ok=True)
     conn = sqlite3.connect(db)
     conn.executescript(root.joinpath('scripts/schema.sql').read_text())
+    conn.execute("insert into config values (?, ?, ?)", (CDN_URL, PREVIEW_SIZE[0], PREVIEW_SIZE[1]))
 
     for ini in root.glob('sets/C*/info.ini'):
         import_set(ini, conn)
