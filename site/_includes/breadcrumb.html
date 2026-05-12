@@ -4,10 +4,10 @@
   <ol class="breadcrumb">
   {%- for parent in parents %}
     <li class="breadcrumb-item">
-      <a href="{{ parent.url | relative_url }}">{% include content/breadcrumb_title.html page=parent %}</a>
+      <a href="{{ parent.url | relative_url }}">{% include content/breadcrumb-title.html page=parent %}</a>
     </li>
   {%- endfor %}
-    <li class="breadcrumb-item active" aria-current="page">{% include content/breadcrumb_title.html page=page %}</li>
+    <li class="breadcrumb-item active" aria-current="page">{% include content/breadcrumb-title.html page=page %}</li>
   </ol>
 </nav>
 {%- endunless %}

@@ -24,13 +24,13 @@ The following files are available for download:
 `inventories.csv`{: .fs-5 } columns:
 
 - `set_num`: [the set number]({% link about/glossary/index.md %}#set-number)
-- `version`: [the set version]({% link about/sets_versioning/index.md %})
-- `piece_num`: [the piece number]({% link about/piece_numbers/index.md %})
+- `version`: [the set version]({% link about/sets-versioning/index.md %})
+- `piece_num`: [the piece number]({% link about/piece-numbers/index.md %})
 - `quantity`: number of pieces with the corresponding `piece_num`
 
 `pieces.csv`{: .fs-5 } columns:
 
-- `piece_num`: [the piece number]({% link about/piece_numbers/index.md %})
+- `piece_num`: [the piece number]({% link about/piece-numbers/index.md %})
 {%- assign img_xy = site.pv_width | append: "x" | append: site.pv_height %}
 - `img_url`: the URL of {{ img_xy }} normalized piece image. To get URL for the best available raw images, remove "/{{ img_xy }}" from these URLs. These raw images are also provided via `piece_images` archive.
 

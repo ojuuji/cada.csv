@@ -3,7 +3,7 @@ layout: default
 ---
 
 <div class="piece-grid">
-{% for piece in page.inventory %}
+{% for piece in page.set_version.inventory %}
   {%- assign piece_desc = piece.quantity | append: "x " | append: piece.piece_num %}
   <a class="piece-tile" href="/pieces/{{ piece.piece_num }}/" title="{{ piece_desc }}" aria-label="{{ piece_desc }}">
     <img src="{{ piece.piece_num | piece: "img" }}" width="{{ site.pv_width }}" height="{{ site.pv_height }}" alt="{{ piece.piece_num }}" loading="lazy"/>

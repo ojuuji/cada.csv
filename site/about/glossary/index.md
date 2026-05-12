@@ -21,7 +21,7 @@ This is the name of this site. Everywhere on the site it refers to the site name
 
 ## Manual SKU
 
-The manual SKU is an unique number at the back cover of every paper manual. It is the key point in the [sets versioning]({% link about/sets_versioning/index.md %}) used by {%cc%}.
+The manual SKU is an unique number at the back cover of every paper manual. It is the key point in the [sets versioning]({% link about/sets-versioning/index.md %}) used by {%cc%}.
 
 ## Parts and Pieces
 

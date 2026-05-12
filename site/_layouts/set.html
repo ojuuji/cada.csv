@@ -4,7 +4,7 @@ layout: page
 
 <h2>General Info</h2>
 
-{% include content/set_summary.html set=page.set %}
+{% include content/set-summary.html set=page.set %}
 
 {%- if page.set.versions %}
 <h2>Versions</h2>
@@ -12,7 +12,7 @@ layout: page
 {%- for version in page.set.versions %}
 <h3><a href="{{ version.version }}">Version {{ version.version }}</a></h3>
 
-{% include content/set_version_summary.html set=page.set set_version=version %}
+{% include content/set-version-summary.html set=page.set set_version=version %}
 
 {%- endfor %}
 {%- endif %}

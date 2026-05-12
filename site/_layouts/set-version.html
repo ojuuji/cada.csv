@@ -4,11 +4,11 @@ layout: page
 
 <h2>General Info</h2>
 
-{% include content/set_summary.html set=page.set %}
+{% include content/set-summary.html set=page.set %}
 
 <h2>This Version</h2>
 
-{% include content/set_version_summary.html set=page.set set_version=page.set_version print_notes=true %}
+{% include content/set-version-summary.html set=page.set set_version=page.set_version print_notes=true %}
 
 {% if page.set_version.bom_pages %}
 <p><a href="bom">BOM pages</a></p>

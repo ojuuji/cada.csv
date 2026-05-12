@@ -43,9 +43,11 @@ module Jekyll
       site.data["sets"].each do |set|
         set["versions"].each do |version|
           site.pages << SetVersionPage.new(site, set, version)
-          site.pages << InventoryCsv.new(site, set, version) unless version["inventory"].nil?
-          site.pages << InventoryPage.new(site, set, version) unless version["inventory"].nil?
-          site.pages << BomPage.new(site, set, version)
+          unless version["inventory"].nil?
+            site.pages << InventoryCsv.new(site, set, version)
+            site.pages << SetVersionSubPage.new(site, set, version, "Inventory")
+          end
+          site.pages << SetVersionSubPage.new(site, set, version, "BOM")
         end
       end
     end
@@ -54,7 +56,7 @@ module Jekyll
   class SetVersionPage < PageWithoutAFile
     def initialize(site, set, version)
       super(site, site.source, "sets/#{set["set_num"]}/#{version["version"]}", "index.html")
-      data["layout"] = "set_version"
+      data["layout"] = "set-version"
       data["parent"] = "Set #{set["set_num"]}"
       data["title"] = "Set Version #{set["set_num"]}/#{version["version"]}"
       data["breadcrumb_title"] = version["version"]
@@ -67,32 +69,19 @@ module Jekyll
     def initialize(site, set, version)
       csv = "#{set["set_num"]}-#{version["version"]}.csv"
       super(site, site.source, "sets/#{set["set_num"]}/#{version["version"]}", csv)
-      data["layout"] = "inventory_csv"
+      data["layout"] = "inventory-csv"
       data["inventory"] = version["inventory"]
     end
   end
 
-  class InventoryPage < PageWithoutAFile
-    def initialize(site, set, version)
-      dir = "sets/#{set["set_num"]}/#{version["version"]}/inventory"
-      super(site, site.source, dir, "index.html")
-      data["layout"] = "inventory"
+  class SetVersionSubPage < PageWithoutAFile
+    def initialize(site, set, version, name)
+      slug = Jekyll::Utils.slugify(name)
+      super(site, site.source, "sets/#{set["set_num"]}/#{version["version"]}/#{slug}", "index.html")
+      data["layout"] = "set-version/#{slug}"
       data["parent"] = "Set Version #{set["set_num"]}/#{version["version"]}"
-      data["title"] = "Set Version #{set["set_num"]}/#{version["version"]} Inventory"
-      data["breadcrumb_title"] = "Inventory"
-      data["inventory"] = version["inventory"]
-      data["set"] = set
-      data["set_version"] = version
-    end
-  end
-
-  class BomPage < PageWithoutAFile
-    def initialize(site, set, version)
-      super(site, site.source, "sets/#{set["set_num"]}/#{version["version"]}/bom", "index.html")
-      data["layout"] = "bom"
-      data["parent"] = "Set Version #{set["set_num"]}/#{version["version"]}"
-      data["title"] = "Set Version #{set["set_num"]}/#{version["version"]} BOM"
-      data["breadcrumb_title"] = "BOM"
+      data["title"] = "#{data["parent"]} #{name}"
+      data["breadcrumb_title"] = name
       data["set"] = set
       data["set_version"] = version
     end
@@ -125,7 +114,8 @@ module Jekyll
       slug = Jekyll::Utils.slugify(name)
       super(site, site.source, "pieces/#{piece["piece_num"]}/#{slug}", "index.html")
       data["layout"] = "piece/#{slug}"
-      data["title"] = "Piece #{piece["piece_num"]} #{name}"
+      data["parent"] = "Piece #{piece["piece_num"]}"
+      data["title"] = "#{data["parent"]} #{name}"
       data["breadcrumb_title"] = name
       data["piece"] = piece
     end
