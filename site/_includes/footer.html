@@ -1,5 +1,11 @@
-{% comment %}   <footer class="border-top mt-auto">
-    <div class="container-fluid text-center small">
-      <span class="text-body-tertiary small ">© {{ 'now' | date: "%Y" }} {{ site.title }} | Generated at {{ 'now' | date: "%B %d, %Y %H:%M" }} | <a href="{{ site.github.issues_url }}" target="_blank">Report an issue</a></span>
-    </div>
-  </footer> {% endcomment -%}
+<footer class="border-top mt-auto">
+  <div class="container-fluid text-center small">
+    <span class="text-body-tertiary small">
+      {%- assign current_year = "now" | date: "%Y" %}
+      {%- assign start_year = "2026" %}
+      &copy; {{ start_year }}{% if start_year != current_year %}-{{ current_year }}{% endif %} {{ site.title }} |
+      generated at {{ 'now' | date: "%B %d, %Y %H:%M" }} |
+      <a class="text-body-tertiary" href="{{ site.github.issues_url }}" target="_blank">report an issue</a>
+    </span>
+  </div>
+</footer>

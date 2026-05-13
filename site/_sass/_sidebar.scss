@@ -9,7 +9,7 @@
     text-transform: lowercase;
     font-variant: small-caps;
     letter-spacing: 0.07em;
-    color: $headings-color;
+    color: var(--bs-heading-color);
     padding: map-get($spacers, 2) map-get($spacers, 4);
     margin-top: map-get($spacers, 3);
   }

@@ -41,7 +41,7 @@
   background: var(--bs-body-bg);
   outline: none;
   border: map-get($border-widths, 3) solid var(--bs-primary);
-  border-radius: $border-radius-lg;
+  border-radius: var(--bs-border-radius-lg);
   text-align: center;
   font-weight: $font-weight-semibold;
   text-decoration: none;
