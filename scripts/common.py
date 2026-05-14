@@ -148,7 +148,7 @@ def lut_trim(pct: int):
     return [0] * (thresh + 1) + [255] * (255 - thresh)
 
 
-EXTS = {'.png', '.jpg', '.jpeg', '.jp2', '.jpx', '.webp'}
+EXTS = {'.avif', '.png', '.jpg', '.jpeg', '.jp2', '.jpx', '.webp'}
 
 
 def _iter_files(roots: Iterable[os.PathLike]) -> Iterable[Path]:
