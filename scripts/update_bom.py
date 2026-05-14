@@ -4,12 +4,14 @@ import csv
 import fitz
 import math
 from pathlib import Path
-from PIL import Image
+from PIL import Image, ImageDraw
+import re
 import shutil
 import statistics
 import subprocess
 import sys
 from tabulate import tabulate
+import tempfile
 
 from common import get_bom, read_ini, SetAction, SetProcessor, strip_images
 
@@ -170,6 +172,91 @@ def do_export(path: Path, verbose: bool, notify):
     report.write_text(tabulate(images, headers=headers, floatfmt='.0f'))
 
 
+# bom_waifu2x spec:  <rule>;...
+# where <rule> spec: <noise_level>[:<img>[:x0,y0,x1,y1[,..]]]
+# where 2 points means rectangle, 2+ - polygon
+BomWaifu2xSpec = dict[Path, list[tuple[int, list[tuple[int, int]] | None]]]
+
+
+def parse_bom_waifu2x(src_dir: Path, spec: str) -> BomWaifu2xSpec:
+    parsed: BomWaifu2xSpec = {img: [] for img in src_dir.glob('p*')}
+    for rule in spec.split(';'):
+        parts = rule.split(':')
+        if len(parts) > 3:
+            raise ValueError(f"invalid bom_waifu2x rule: {rule}")
+        if parts[0] not in ['1', '2', '3']:
+            raise ValueError(f"invalid noise level in bom_waifu2x rule: {rule}")
+        noise_level = int(parts[0])
+
+        points = None
+        if len(parts) == 3:
+            if not re.fullmatch(r'(\d+,)+\d+', parts[2]):
+                raise ValueError(f"invalid rect/polygon in bom_waifu2x rule: {rule}")
+            xy = [int(p) for p in parts[2].split(',')]
+            if len(xy) % 2 != 0:
+                raise ValueError(f"odd number of numbers in rect/polygon in bom_waifu2x rule: {rule}")
+            points = list(zip(xy[::2], xy[1::2]))
+
+        if len(parts) == 1:
+            for value in parsed.values():
+                value.append((noise_level, points))
+        elif value := next((v for k, v in parsed.items() if k.stem == parts[1]), None):
+            value.append((noise_level, points))
+        else:
+            raise ValueError(f"invalid img in bom_waifu2x rule: {rule}")
+    return parsed
+
+
+def apply_waifu2x(src: Path, noise_level: int, notify) -> Image.Image:
+    notify(f"applying waifu2x noise_level={noise_level} to {src.as_posix()}")
+    temp_file = tempfile.NamedTemporaryFile(suffix='.png', delete=False)
+    temp_path = Path(temp_file.name)
+    temp_file.close()
+
+    subprocess.run([sys.executable, '-m', 'waifu2x.cli', '-i', src, '-o', temp_path,
+                    '--method', 'noise', '--style', 'art_scan', '--noise-level', str(noise_level)])
+    with Image.open(temp_path) as im:
+        im.load()
+    temp_path.unlink()
+
+    return im
+
+
+def copy_region(src: Image.Image, dst: Image.Image, points: list[tuple[int, int]]):
+    if len(points) < 2:
+        raise ValueError("at least 2 points are required")
+
+    mask = Image.new('L', src.size, 0)
+    draw = ImageDraw.Draw(mask)
+
+    if len(points) == 2:
+        draw.rectangle(points, fill=255)
+    else:
+        draw.polygon(points, fill=255)
+
+    dst.paste(src, (0, 0), mask)
+
+
+def apply_waifu2x_spec(src_dir: Path, out_dir: Path, spec: str, notify):
+    rules = parse_bom_waifu2x(src_dir, spec)
+    sources: dict[tuple[Path, int], Image.Image] = {}
+    targets = {src: Image.open(src) for src in src_dir.glob('p*')}
+    for source_path, source_rules in rules.items():
+        target = targets[source_path]
+        notify(f"applying bom_waifu2x {source_rules} to {source_path.stem}")
+        for source_rule in source_rules:
+            source_key = (source_path, source_rule[0])
+            if source_key not in sources:
+                sources[source_key] = apply_waifu2x(source_path, source_rule[0], notify)
+            source = sources[source_key]
+            points = source_rule[1] or [(0, 0), source.size]
+            copy_region(source, target, points)
+
+    out_dir.mkdir()
+    for source_path, im in targets.items():
+        im.save(out_dir / source_path.name)
+
+
 def do_waifu2x(path: Path, notify):
     assert EXPORT.out_dir and WAIFU2X.out_dir
 
@@ -183,20 +270,22 @@ def do_waifu2x(path: Path, notify):
         raise ValueError(f"source directory '{src_dir.name}' does not exist")
 
     out_dir = path / WAIFU2X.out_dir
-    noise_level = config.get('bom_waifu2x', '1')
-    notify(f"applying (noise-level={noise_level})")
+    waifu2x_spec = config.get('bom_waifu2x', '1')
+    notify(f"applying (bom_waifu2x={waifu2x_spec})")
 
-    if noise_level == '0':
+    if waifu2x_spec == '0':
         out_dir.mkdir()
         for img in src_dir.glob('p*'):
             shutil.copy(img, out_dir / img.name)
-    else:
+    elif waifu2x_spec in ['1', '2', '3']:
         target_list = out_dir.with_suffix('.txt')
         target_list.write_text('\n'.join(img.as_posix() for img in src_dir.glob('p*')))
 
         subprocess.run([sys.executable, '-m', 'waifu2x.cli', '-i', target_list, '-o', out_dir,
-                        '--method', 'noise', '--style', 'art_scan', '--noise-level', noise_level])
+                        '--method', 'noise', '--style', 'art_scan', '--noise-level', waifu2x_spec])
         target_list.unlink()
+    else:
+        apply_waifu2x_spec(src_dir, out_dir, waifu2x_spec, notify)
 
 
 def do_preview(path: Path, notify):
