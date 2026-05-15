@@ -1,10 +1,18 @@
 # frozen_string_literal: true
 
 require "jekyll"
+require "pathname"
 require "set"
 
 module Jekyll
   module CcFilters
+    def glob(pattern)
+      site = @context.registers[:site]
+      base = Pathname.new(site.source)
+
+      base.glob(pattern).map { |f| f.relative_path_from(base).to_s }.sort!
+    end
+
     def parents(page)
       pages = @context.registers[:site].pages
       parents = []

@@ -29,15 +29,15 @@ module Jekyll
       Liquid::Template.register_tag("le", self)
     end
 
-    class IncludeGlob < Liquid::Tag
+    class IncludeAbsolute < Liquid::Tag
       def render(context)
-        site = context.registers[:site]
-        source = site.source
+        source = Liquid::Template.parse(@markup.strip).render(context)
+        path = context.registers[:site].in_source_dir(source)
 
-        Dir.glob(File.join(source, @markup.strip)).sort.map! { |file| File.read(file) }.join("\n")
+        File.read(path)
       end
 
-      Liquid::Template.register_tag("include_glob", self)
+      Liquid::Template.register_tag("include_absolute", self)
     end
   end
 end
