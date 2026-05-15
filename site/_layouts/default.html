@@ -34,7 +34,7 @@
 <div class="flex-grow-1 d-flex flex-column position-relative">
 {% include breadcrumb.html %}
 
-{%- if page contains "search_exclude" and page.search_exclude %}{% assign pagefind_attr = "" %}{% else %}{% assign pagefind_attr = " data-pagefind-body" %}{% endif -%}
+{%- if page contains "search_exclude" and page.search_exclude %}{% assign pagefind_attr = "" %}{% else %}{% assign pagefind_attr = " data-pagefind-body" %}{% endif %}
 <main id="main-content" class="flex-grow-1"{{ pagefind_attr }}>
 
 {{ content }}
