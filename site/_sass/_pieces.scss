@@ -18,17 +18,11 @@
     background-color: var(--bs-tertiary-bg);
   }
 
-  img {
-    width: 100%;
-    height: auto;
-    object-fit: contain;
-  }
-
   .piece-desc {
     width: 100%;
     text-align: center;
     margin-top: map-get($spacers, 1);
-    font-size: 0.65rem;
+    font-size: 0.75rem;
     color: var(--bs-body-color);
     white-space: nowrap;
     overflow: hidden;

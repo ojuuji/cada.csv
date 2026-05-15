@@ -1,5 +1,5 @@
 ---
-layout: default
+layout: page
 ---
 
 <div class="piece-grid">
@@ -11,3 +11,33 @@ layout: default
   </a>
 {% endfor %}
 </div>
+
+<script>
+(() => {
+  function fitText(span) {
+    const minSize = Math.round(0.5  * parseFloat(getComputedStyle(document.documentElement).fontSize));
+    const maxSize = Math.round(0.75 * parseFloat(getComputedStyle(document.documentElement).fontSize));
+    span.style.paddingRight = '1px';  // workaround for FF
+
+    for (let h = maxSize; ; h--) {
+      span.style.fontSize = `${h}px`;
+
+      if (span.scrollWidth <= span.clientWidth || h == minSize) {
+        span.style.paddingTop = h < maxSize ? `${maxSize - h}px` : null;
+        break;
+      }
+    }
+
+    span.style.paddingRight = null;
+  }
+
+  const observer = new ResizeObserver(entries => {
+    entries.forEach(entry => fitText(entry.target));
+  });
+
+  document.querySelectorAll('span.piece-desc').forEach(s => {
+    fitText(s);
+    observer.observe(s);
+  });
+})();
+</script>
