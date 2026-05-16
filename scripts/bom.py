@@ -3,6 +3,7 @@
 import csv
 import fitz
 import math
+import os
 from pathlib import Path
 from PIL import Image, ImageDraw
 import re
@@ -312,11 +313,23 @@ def do_preview(path: Path, notify):
             im.save(out_dir / f"{img.stem.split('-', 1)[0]}.webp", quality=90, method=6)
 
 
+def export_page_range(pdf: Path, pages: range, out_dir: Path):
+    with fitz.open(pdf) as src:
+        with fitz.open() as dst:
+            dst.insert_pdf(src, from_page=pages[0] - 1, to_page=pages[-1] - 1)
+            name = f'{pdf.stem}[{pages.start}{f"-{pages.stop - 1}" if len(pages) > 1 else ""}].pdf'
+            dst.set_metadata({})
+            dst.save(out_dir / name, garbage=4, deflate=True, clean=True, no_new_id=True)
+
+            st = pdf.stat()
+            os.utime(out_dir / name, ns=(st.st_atime_ns, st.st_mtime_ns))
+
+
 def do_finish(path: Path, notify):
     assert WAIFU2X.out_dir and PREVIEW.out_dir and FINISH.out_dir
 
-    config = read_ini(path / 'info.ini')
-    if get_bom(config) is None:
+    bom = get_bom(read_ini(path / 'info.ini'))
+    if bom is None:
         notify("skipped (bom=n/a)")
         return
     notify("applying")
@@ -360,6 +373,8 @@ def do_finish(path: Path, notify):
     with out_csv.open('w', newline='') as file:
         writer = csv.writer(file, lineterminator='\n')
         writer.writerows(rows)
+
+    export_page_range(path / bom.pdf, bom.pages, out_dir)
 
 
 def do_all(run_other):
