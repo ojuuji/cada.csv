@@ -17,7 +17,7 @@ layout: page
     {%- for bom_page in bom_pages %}
     <div class="carousel-item {% if forloop.first %}active{% endif %}">
       <a href="{{ bom_page.img }}" target="_blank" aria-label="Open full resolution BOM page {{ forloop.index }}">
-        <img src="{{ bom_page.preview.img }}" width="{{ bom_page.preview.width }}" height="{{ bom_page.preview.height }}" class="d-block w-100"
+        <img src="{{ bom_page.preview.img }}" width="{{ bom_page.preview.width }}" height="{{ bom_page.preview.height }}" class="d-block w-100 h-auto"
              {%- unless forloop.first %} loading="lazy"{% endunless %} alt="BOM page {{ forloop.index }} of {{ bom_pages.size }}">
       </a>
     </div>
@@ -32,3 +32,5 @@ layout: page
   </button>
   {%- endif %}
 </div>
+
+<button id="download-images" class="btn btn-sm btn-outline-secondary d-none mt-2" data-selector="#bom_carousel a[href]" data-filename="{{ page.set.set_num }}_{{ page.set_version.version }}_BOM.zip"/>
