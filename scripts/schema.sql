@@ -222,12 +222,14 @@ with
                     'quantity' , quantity
                 )
                 order by
-                    a.piece_num
+                    part_num, a.piece_num
             ) inventory
         from
             inventories i
         join aliases a
             on i.piece_num = a.alias
+        left join piece_props p
+            on a.piece_num = p.piece_num
         group by
             set_num, version
     ),
