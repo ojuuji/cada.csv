@@ -2,8 +2,8 @@
 layout: page
 ---
 
-{%- assign bom_pages = page.set_version.bom.pages -%}
-{%- assign ref = page.set_version.refs | where: "file", page.set_version.bom.ref | first %}
+{%- assign bom_pages = page.set_version.bom.pages %}
+{%- assign ref = page.set_version.refs | where: "file", page.set_version.bom.ref | first -%}
 
 <dl>
   <dt>PageCount</dt>
@@ -19,6 +19,7 @@ layout: page
 <div class="d-flex align-items-center justify-content-between mt-4 mb-2">
   <h2 class="my-0">BOM Pages</h2>
   <button id="download-images" class="btn btn-sm btn-outline-secondary d-none" data-selector="#bom_carousel a[href]" data-filename="{{ page.set.set_num }}_{{ page.set_version.version }}_BOM.zip">
+  </button>
 </div>
 
 <div id="bom_carousel" class="carousel slide">
