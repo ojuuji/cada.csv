@@ -10,7 +10,7 @@ layout: page
 
 {% include content/set-version-summary.html set=page.set set_version=page.set_version print_notes=true %}
 
-{% if page.set_version.bom_pages %}
+{% if page.set_version.bom.pages %}
 <p><a href="bom">BOM</a></p>
 {% endif %}
 {% if page.set_version.inventory %}

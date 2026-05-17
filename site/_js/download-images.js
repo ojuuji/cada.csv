@@ -4,7 +4,7 @@ btn.classList.remove('d-none');
 
 const urls = [...document.querySelectorAll(btn.dataset.selector)].map(a => a.href);
 const updateButton = (numReady = null) => {
-  btn.textContent = numReady === null ? 'Download all images as ZIP' : `Packing ${numReady} / ${urls.length} ...`;
+  btn.textContent = numReady === null ? 'Download all as ZIP' : `Packing ${numReady} / ${urls.length} ...`;
   btn.disabled    = numReady !== null;
 };
 updateButton();

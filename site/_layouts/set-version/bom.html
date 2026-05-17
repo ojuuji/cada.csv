@@ -2,7 +2,24 @@
 layout: page
 ---
 
-{%- assign bom_pages = page.set_version.bom_pages -%}
+{%- assign bom_pages = page.set_version.bom.pages -%}
+{%- assign ref = page.set_version.refs | where: "file", page.set_version.bom.ref | first %}
+
+<dl>
+  <dt>PageCount</dt>
+  <dd>{{ bom_pages | size }}</dd>
+  <dt>Reference</dt>
+  <dd><a href="{{ page.set_version.bom.ref_url }}">{{ page.set_version.bom.ref_url | split: "/" | last }}</a></dd>
+  <dt>From</dt>
+  <dd><a href="https://{{ ref.from }}" target="_blank">{{ ref.from }}</a></dd>
+  <dt>Quality</dt>
+  <dd>{{ ref.quality }}</dd>
+</dl>
+
+<div class="d-flex align-items-center justify-content-between mt-4 mb-2">
+  <h2 class="my-0">BOM Pages</h2>
+  <button id="download-images" class="btn btn-sm btn-outline-secondary d-none" data-selector="#bom_carousel a[href]" data-filename="{{ page.set.set_num }}_{{ page.set_version.version }}_BOM.zip">
+</div>
 
 <div id="bom_carousel" class="carousel slide">
   {%- if bom_pages.size > 1 %}
@@ -32,5 +49,3 @@ layout: page
   </button>
   {%- endif %}
 </div>
-
-<button id="download-images" class="btn btn-sm btn-outline-secondary d-none mt-2" data-selector="#bom_carousel a[href]" data-filename="{{ page.set.set_num }}_{{ page.set_version.version }}_BOM.zip"/>

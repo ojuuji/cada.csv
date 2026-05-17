@@ -112,6 +112,7 @@ def canonicalize_piece_num(piece: Piece) -> str:
 
 def read_ini(ini: Path) -> Config:
     config = ConfigParser(interpolation=None)
+    config.optionxform = str  # type: ignore
     config.read_string(f'[root]\n{ini.read_text(encoding='utf-8')}')
 
     return dict(config['root'])

@@ -1,7 +1,7 @@
 create table config(cdn_url TEXT, pv_width INTEGER, pv_height INTEGER);
 create table sets (set_num TEXT, title TEXT, num_pieces INTEGER);
 create table set_notes (set_num TEXT, note TEXT);
-create table set_versions (set_num TEXT, version TEXT, num_pieces INTEGER, bom TEXT, has_w INTEGER);
+create table set_versions (set_num TEXT, version TEXT, num_pieces INTEGER, bom_ref TEXT, bom_file TEXT, has_w INTEGER);
 create table set_version_notes (set_num TEXT, version TEXT, note TEXT);
 create table set_version_refs (set_num TEXT, version TEXT, file TEXT, quality TEXT, spec EXT, from_ TEXT, sku TEXT);
 create table inventories (set_num TEXT, version TEXT, piece_num TEXT, quantity INTEGER);
@@ -276,10 +276,13 @@ with
                 json_object(
                     'version'         , version,
                     'refs'            , json(set_version_refs),
-                    'total_bom'       , total_bom,
-                    'unique_bom'      , unique_bom,
-                    'bom'             , bom,
-                    'bom_pages'       , json(bom_pages),
+                    'bom'             , json_object(
+                                            'total'  , total_bom,
+                                            'unique' , unique_bom,
+                                            'ref'    , bom_file,
+                                            'ref_url', bom_base_url || bom_ref,
+                                            'pages'  , json(bom_pages)
+                                        ),
                     'has_w'           , has_w,
                     'notes'           , json(set_version_notes),
                     'inventory'       , json(inventory),
@@ -304,6 +307,10 @@ with
             (set_num, version)
         left join
             bom_pages_agg
+        using
+            (set_num, version)
+        left join
+            bom_base_url_agg
         using
             (set_num, version)
         left join

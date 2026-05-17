@@ -10,7 +10,7 @@ List of terms, their meaning, and related rules followed _in context of this sit
 
 Bill of materials, or BOM. This is a list of pieces used in the set.
 
-{% assign img = site.data.sets | where: "set_num", "C51009" | map: "versions" | first | where: "version", "4" | first | map: "bom_pages" | first | map: "img" | first %}
+{% assign img = site.data.sets | where: "set_num", "C51009" | map: "versions" | first | where: "version", "4" | first | map: "bom" | first | map: "pages" | first | map: "img" | first %}
 Every {%ca%} set has a BOM at the end of one of its paper manuals: [example]({{ img }}).
 
 For larger sets BOM can span multiple pages.

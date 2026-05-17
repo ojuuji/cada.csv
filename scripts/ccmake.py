@@ -65,7 +65,8 @@ class RefModel(IniModel):
 
 class SetVersionModel(IniModel):
     num_pieces: int | None = Field(None, alias='total_bom')
-    bom       : str | None = None
+    bom_ref   : str | None = None
+    bom_file  : str | None = None
     notes     : list[str] = []
     has_w     : bool | None = Field(None, alias='w_on_front_page')
     refs      : list[RefModel]
@@ -85,9 +86,15 @@ class SetVersionModel(IniModel):
                 refs.setdefault(key, {})['spec'] = value
             elif '.pdf_' in key:
                 idx = key.find('.pdf_')
-                refs.setdefault(key[:idx + 4], {})[key[idx + 5:]] = value
+                refs_key = key[idx + 5:]
+                if refs_key == 'SKU':
+                    refs_key = 'sku'
+                refs.setdefault(key[:idx + 4], {})[refs_key] = value
             elif key == 'from' or key == 'quality':
                 globals[key] = value
+            elif key == 'bom':
+                filtered['bom_ref'] = re.sub(r'(\.pdf)(\[[^]]+\])', r'\2\1', value)
+                filtered['bom_file'] = value.split('[')[0]
             elif key not in ignored_keys:
                 filtered[key] = value
 
@@ -109,7 +116,7 @@ def import_set_version(ini: Path, conn: sqlite3.Connection):
     except Exception as e:
         raise ValueError(f"failed to import set version {set_num}/{version}") from e
 
-    conn.execute("insert into set_versions values (:set_num, :version, :num_pieces, :bom, :has_w)",
+    conn.execute("insert into set_versions values (:set_num, :version, :num_pieces, :bom_ref, :bom_file, :has_w)",
                  {'set_num': set_num, 'version': version, **data})
     conn.executemany("insert into set_version_notes values (:set_num, :version, :note)",
                      [{'set_num': set_num, 'version': version, 'note': note} for note in data['notes']])

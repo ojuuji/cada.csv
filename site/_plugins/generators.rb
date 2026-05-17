@@ -47,7 +47,9 @@ module Jekyll
             site.pages << InventoryCsv.new(site, set, version)
             site.pages << SetVersionSubPage.new(site, set, version, "Inventory")
           end
-          site.pages << SetVersionSubPage.new(site, set, version, "BOM")
+          unless version["bom"]["pages"].nil?
+            site.pages << SetVersionSubPage.new(site, set, version, "BOM")
+          end
         end
       end
     end
