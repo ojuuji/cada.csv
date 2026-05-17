@@ -42,20 +42,20 @@ def test_uses_valid_sku_format(set_ver: SetVersion):
     path, config = set_ver
     set_num = path.parent.name
     for key, value in config.items():
-        if key.endswith('_sku'):
+        if key.endswith('_SKU'):
             assert re.fullmatch(fr'403AR{set_num}00[0-2]\d|06.03.00{set_num}.0[1-9]', value) is not None
 
 
 def test_has_sku_if_verified(set_ver: SetVersion):
     config = set_ver[1]
     if config.get('version_verified', '') == '1':
-        assert next((key for key in config.keys() if key.endswith('_sku')), None) is not None
+        assert next((key for key in config.keys() if key.endswith('_SKU')), None) is not None
 
 
 def test_no_sku_in_x(set_ver: SetVersion):
     path, config = set_ver
     if path.name.startswith('X'):
-        assert next((key for key in config.keys() if key.endswith('_sku')), None) is None
+        assert next((key for key in config.keys() if key.endswith('_SKU')), None) is None
 
 
 def test_contains_version_verified(set_ver: SetVersion):
@@ -93,7 +93,7 @@ def test_pdf_spec_matches_dir(set_ver: SetVersion):
 def test_lists_all_pdf(set_ver: SetVersion):
     path, config = set_ver
     for pdf in path.glob('*.pdf'):
-        assert pdf.name.lower() in config
+        assert pdf.name in config
 
 
 def test_listed_pdf_exist(set_ver: SetVersion):
