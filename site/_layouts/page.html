@@ -3,5 +3,13 @@ layout: default
 ---
 
 <h1>{% include content/page_title.html page=page layout=layout %}</h1>
-
+{% assign show_mtime = false %}
+{%- if page contains "show_mtime" and page.show_mtime %}{% assign show_mtime = true %}{% endif %}
+{%- if layout contains "show_mtime" and layout.show_mtime %}{% assign show_mtime = true %}{% endif %}
+{%- if show_mtime %}
+{%- assign mtime = page.path | mtime %}
+<p class="text-muted small position-absolute top-0 end-0 p-3">
+  <span class="small">Last modified: <time datetime="{{ mtime | date: "%Y-%m-%dT%H:%M:%S" }}">{{ mtime | date: "%B %-d, %Y" }}</time></span>
+</p>
+{% endif %}
 {{ content -}}

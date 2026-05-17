@@ -23,14 +23,6 @@ url: "https://cadacsv.com"
 # cspell:disable-next-line
 repository: ojuuji/cada.csv
 
-# TODO: last_modified_date for sets and pieces
-# last_edit_timestamp: true
-# last_edit_time_format: "%b %e %Y"
-
-# TODO with custom theme
-# # If enabled, this somehow leads to corrupted 'set' layout rendering
-# heading_anchors: false
-
 defaults:
   - scope:
       path: ""

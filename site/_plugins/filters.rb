@@ -13,6 +13,12 @@ module Jekyll
       base.glob(pattern).map { |f| f.relative_path_from(base).to_s }.sort!
     end
 
+    def mtime(path)
+      site = @context.registers[:site]
+      path = site.in_source_dir(path)
+      File.mtime(path)
+    end
+
     def parents(page)
       pages = @context.registers[:site].pages
       parents = []
