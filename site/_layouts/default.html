@@ -21,7 +21,7 @@
 
 <a href="#main-content" class="visually-hidden-focusable skip-link">Skip to main content</a>
 
-{% include header.html %}
+{% include_cached header.html %}
 <div class="body-content p-0 flex-grow-1 d-flex flex-column flex-md-row">
 
 <nav class="collapse d-md-block body-left sidebar" id="sidebar">
@@ -40,7 +40,7 @@
 {{ content }}
 </main>
 
-{% include footer.html %}
+{% include_cached footer.html %}
 </div>
 
 </div>
