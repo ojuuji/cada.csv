@@ -97,6 +97,8 @@ PIECE_NUM_FORMATS = [
     PieceFormat(r'(C66031)/.*/304004R0000000297', match_full=True),
     # Hex key
     PieceFormat(r'(C81057)/.*/304013R0000000001', match_full=True),
+    # Large printed tile, suspicious piece num
+    PieceFormat(r'C64011/2/JA3088', match_full=True),
 ]
 
 
