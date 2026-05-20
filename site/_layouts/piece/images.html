@@ -2,4 +2,15 @@
 layout: page
 ---
 
-{{ page.piece.piece_num }}
+<div class="piece-flex">
+{% for image in page.piece.images %}
+  {%- assign full_type = image.type | capitalize %}
+  {%- assign full_desc = image.set_num | append: "/" | append: image.version | append: " (" | append: full_type | append: ")" %}
+  {%- assign short_type = image.type | slice: 2 | capitalize %}
+  {%- assign short_desc = image.set_num | append: "/" | append: image.version | append: ":" | append: short_type %}
+  <a class="piece-tile" href="/{{ image.set_num }}/{{ image.version }}/" title="{{ full_desc }}" aria-label="{{ full_desc }}">
+    <img src="{{ image.img }}" width="{{ image.width }}" height="{{ image.height }}" alt="{{ full_desc }}" loading="lazy">
+    <span class="piece-desc">{{ short_desc }}</span>
+  </a>
+{% endfor %}
+</div>
