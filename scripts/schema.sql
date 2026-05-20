@@ -383,6 +383,16 @@ with
         group by
             piece_num
     ),
+    piece_image_base_url_agg as (
+        select
+            set_num,
+            version,
+            (select cdn_url from config) || '/sets/' || set_num || '/' || version || '/pieces/' piece_image_base_url
+        from
+            piece_images
+        group by
+            set_num, version
+    ),
     images_agg as (
         select
             piece_num,
@@ -390,16 +400,20 @@ with
                 json_object(
                     'set_num', set_num,
                     'version', version,
-                    'ts'     , ts,
+                    'img'    , piece_image_base_url || img || '?' || ts,
                     'type'   , type,
                     'width'  , width,
                     'height' , height
                 )
                 order by
-                    set_num, version, type
+                    set_num, version
             ) images
         from
             canonical_piece_images
+        join
+            piece_image_base_url_agg
+        using
+            (set_num, version)
         group by
             piece_num
     )
@@ -409,11 +423,11 @@ select
             'piece_num', piece_num,
             'name'     , part_props.name || coalesce(', ' || pieces.name, ''),
             'part_num' , part_num,
-            'img'      , (select cdn_url from config) || '/pieces/' || img || '?' || ts,
+            'img'      , (select cdn_url from config) || '/pieces/' || piece_num || '.png?' || ts,
             'width'    , width,
             'height'   , height,
             'preview', json_object(
-                'img'   , (select * from cdn_pv_prefix) || img || '?' || ts,
+                'img'   , (select * from cdn_pv_prefix) || piece_num || '.png?' || ts,
                 'width' , (select pv_width from config),
                 'height', (select pv_height from config)
             ),
