@@ -35,7 +35,7 @@
   grid-template-columns: repeat(auto-fill, minmax($tile-size, 1fr));
 }
 
-$tile-size-max: calc($tile-size * $tile-count / 3);
+$piece-tile-img-size-max: calc(($tile-size - map-get($spacers, 1)) * $tile-count / 3);
 
 .piece-flex {
   display: flex;
@@ -43,8 +43,8 @@ $tile-size-max: calc($tile-size * $tile-count / 3);
 
   .piece-tile {
     img {
-      max-width: $tile-size-max;
-      max-height: $tile-size-max;
+      max-width: $piece-tile-img-size-max;
+      max-height: $piece-tile-img-size-max;
       width: auto;
       height: auto;
     }
