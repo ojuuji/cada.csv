@@ -10,6 +10,9 @@
 
   .tabulator-header {
     .tabulator-col {
+      &:hover {
+        background-color: var(--bs-tertiary-bg) !important;  // otherwise light bg in dark mode
+      }
       &.tabulator-sortable .tabulator-col-title {
         padding-right: 1rem !important;
       }
