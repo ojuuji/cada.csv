@@ -47,7 +47,7 @@ def parse_txt(txt: Path) -> tuple[str, int, int]:
         total += quantity
         unique += 1
 
-        if not re.fullmatch(r'[A-Z0-9]+(?:\.(?:\d+|ERR))?', piece_num):
+        if not re.fullmatch(r'[A-Z0-9]+(?:\.(?:\d+|ERR))|06\.10\.01\.\d+?', piece_num):
             raise ValueError(f"{txt.as_posix()}:{i + 1} : invalid piece_num format '{piece_num}'")
 
         if piece_num in existing:

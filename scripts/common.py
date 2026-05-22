@@ -80,23 +80,25 @@ PIECE_NUM_FORMATS = [
     # Optical sight
     PieceFormat(r'(C61009|C81053)/.*/205R00GS120001', match_full=True),
     # Cat's arm
-    PieceFormat(r'(C59062)/.*/205RC000350001', match_full=True),
+    PieceFormat(r'C59062/.*/205RC000350001', match_full=True),
     # Nerf darts
-    PieceFormat(r'(C81053)/.*/206R0000040039', match_full=True),
+    PieceFormat(r'C81053/.*/206R0000040039', match_full=True),
     # Rope
-    PieceFormat(r'(C66013)/.*/406AR0000000036', match_full=True),
+    PieceFormat(r'C51034/1/06\.10\.01\.000050', match_full=True),
     # Rope
-    PieceFormat(r'(C66014)/.*/406AR0000000064', match_full=True),
+    PieceFormat(r'C66013/.*/406AR0000000036', match_full=True),
+    # Rope
+    PieceFormat(r'C66014/.*/406AR0000000064', match_full=True),
     # Some fabric
-    PieceFormat(r'(C67002)/.*/414AR0000000004', match_full=True),
-    PieceFormat(r'(C67001)/.*/414AR0000000005', match_full=True),
-    PieceFormat(r'(C67004)/.*/414AR000000000[678]', match_full=True),
+    PieceFormat(r'C67002/.*/414AR0000000004', match_full=True),
+    PieceFormat(r'C67001/.*/414AR0000000005', match_full=True),
+    PieceFormat(r'C67004/.*/414AR000000000[678]', match_full=True),
     # Spring from the shock absorber
-    PieceFormat(r'(C61048)/.*/304001R0000000072', match_full=True),
+    PieceFormat(r'C61048/.*/304001R0000000072', match_full=True),
     # Axle for train wheels
-    PieceFormat(r'(C66031)/.*/304004R0000000297', match_full=True),
+    PieceFormat(r'C66031/.*/304004R0000000297', match_full=True),
     # Hex key
-    PieceFormat(r'(C81057)/.*/304013R0000000001', match_full=True),
+    PieceFormat(r'C81057/.*/304013R0000000001', match_full=True),
     # Large printed tile, suspicious piece num
     PieceFormat(r'C64011/2/JA3088', match_full=True),
 ]
