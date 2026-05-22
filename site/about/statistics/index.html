@@ -4,4 +4,23 @@ nav_parent: About
 nav_order: 25
 ---
 
-TODO
+<dl>
+  <dt>Sets</dt>
+  <dd>{{ site.data.sets | size }}</dd>
+  {%- assign set_versions = 0 %}
+  {%- assign inventories = 0 %}
+  {%- for set in site.data.sets %}
+    {%- assign n = set.versions | size %}
+    {%- assign set_versions = set_versions | plus: n %}
+    {%- assign m = set.versions | where_exp: "v", "v.inventory" | size %}
+    {%- assign inventories = inventories | plus: m %}
+  {%- endfor %}
+  <dt>Set Versions</dt>
+  <dd>{{ set_versions }}</dd>
+  <dt>Inventories</dt>
+  <dd>{{ inventories }} ({{ inventories | times: 100.0 | divided_by: set_versions | round: 1 }}%)</dd>
+  <dt>Parts</dt>
+  <dd>{{ site.data.parts | size }}</dd>
+  <dt>Pieces</dt>
+  <dd>{{ site.data.pieces | size }}</dd>
+</dl>
