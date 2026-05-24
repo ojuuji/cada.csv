@@ -468,4 +468,108 @@ using
     (part_num)
 ;
 
+create view stats_json as
+with
+    inventories_grouped as (
+        select
+            *
+        from
+            inventories
+        group by
+            set_num, version
+    ),
+    largest_set as (
+        select
+            set_num, version, sum(quantity) num_pieces
+        from
+            inventories
+        group by
+            set_num, version
+        order by
+            num_pieces desc
+        limit
+            1
+    ),
+    largest_set_json as (
+        select
+            json_object(
+                'set_num'   , set_num,
+                'version'   , version,
+                'num_pieces', num_pieces
+            ) j
+        from
+            largest_set
+    ),
+    smallest_set as (
+        select
+            set_num, version, sum(quantity) num_pieces
+        from
+            inventories
+        group by
+            set_num, version
+        having
+            num_pieces > 1
+        order by
+            num_pieces
+        limit
+            1
+    ),
+    smallest_set_json as (
+        select
+            json_object(
+                'set_num'   , set_num,
+                'version'   , version,
+                'num_pieces', num_pieces
+            ) j
+        from
+            smallest_set
+    ),
+    longest_piece_num as (
+        select
+            piece_num
+        from
+            pieces
+        where
+            piece_num not like '%.ERR'
+        order by
+            length(piece_num) desc
+        limit
+            1
+    ),
+    bom_pages_max as (
+        select
+            set_num, version, count(*) num_pages
+        from
+            bom
+        group by
+            set_num, version
+        order by
+            num_pages desc
+        limit
+            1
+    ),
+    bom_pages_max_json as (
+        select
+            json_object(
+                'set_num'  , set_num,
+                'version'  , version,
+                'num_pages', num_pages
+            ) j
+        from
+            bom_pages_max
+    )
+ select
+    json_object(
+        'num_sets'         , (select count(*) from sets),
+        'num_set_versions' , (select count(*) from set_versions),
+        'num_inventories'  , (select count(*) from inventories_grouped),
+        'num_parts'        , (select count(distinct part_num) from piece_props),
+        'num_pieces'       , (select count(*) from pieces),
+        'largest_set'      , (select json(j) from largest_set_json),
+        'smallest_set'     , (select json(j) from smallest_set_json),
+        'bom_pages_max'    , (select json(j) from bom_pages_max_json),
+        'longest_piece_num', (select * from longest_piece_num)
+    )
+;
+
 -- Indexes are not necessary at this point.

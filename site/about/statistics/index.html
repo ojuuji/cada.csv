@@ -4,23 +4,26 @@ nav_parent: About
 nav_order: 25
 ---
 
-<dl>
+<dl style="grid-template: auto / 12rem 1fr">
   <dt>Sets</dt>
-  <dd>{{ site.data.sets | size }}</dd>
-  {%- assign set_versions = 0 %}
-  {%- assign inventories = 0 %}
-  {%- for set in site.data.sets %}
-    {%- assign n = set.versions | size %}
-    {%- assign set_versions = set_versions | plus: n %}
-    {%- assign m = set.versions | where_exp: "v", "v.inventory" | size %}
-    {%- assign inventories = inventories | plus: m %}
-  {%- endfor %}
+  <dd>{{ site.data.stats.num_sets }}</dd>
   <dt>Set Versions</dt>
-  <dd>{{ set_versions }}</dd>
+  <dd>{{ site.data.stats.num_set_versions }}</dd>
   <dt>Inventories</dt>
-  <dd>{{ inventories }} ({{ inventories | times: 100.0 | divided_by: set_versions | round: 1 }}%)</dd>
+  <dd>{{ site.data.stats.num_inventories }} ({{ site.data.stats.num_inventories | times: 100.0 | divided_by: site.data.stats.num_set_versions | round: 1 }}%)</dd>
   <dt>Parts</dt>
-  <dd>{{ site.data.parts | size }}</dd>
+  <dd>{{ site.data.stats.num_parts }}</dd>
   <dt>Pieces</dt>
-  <dd>{{ site.data.pieces | size }}</dd>
+  <dd>{{ site.data.stats.num_pieces }}</dd>
+  <dt>Largest Set</dt>
+  {%- assign largest_set = site.data.stats.largest_set %}
+  <dd><a href="/sets/{{ largest_set.set_num }}/{{ largest_set.version }}/">{{ largest_set.set_num }}/{{ largest_set.version }}</a> ({{ largest_set.num_pieces }} pieces)</dd>
+  <dt>Smallest Set</dt>
+  {%- assign smallest_set = site.data.stats.smallest_set %}
+  <dd><a href="/sets/{{ smallest_set.set_num }}/{{ smallest_set.version }}/">{{ smallest_set.set_num }}/{{ smallest_set.version }}</a> ({{ smallest_set.num_pieces }} pieces)</dd>
+  <dt>Max BOM Pages</dt>
+  {%- assign bom_pages_max = site.data.stats.bom_pages_max %}
+  <dd><a href="/sets/{{ bom_pages_max.set_num }}/{{ bom_pages_max.version }}/">{{ bom_pages_max.set_num }}/{{ bom_pages_max.version }}</a> ({{ bom_pages_max.num_pages }} pages)</dd>
+  <dt>Longest Piece Num</dt>
+  <dd><a href="/pieces/{{ site.data.stats.longest_piece_num }}/">{{ site.data.stats.longest_piece_num }}</a></dd>
 </dl>

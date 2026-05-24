@@ -42,6 +42,7 @@ def do_all(conn: sqlite3.Connection):
     do_jekyll_sets(conn)
     do_jekyll_pieces(conn)
     do_jekyll_parts(conn)
+    do_jekyll_stats(conn)
 
 
 def do_inventories(conn: sqlite3.Connection):
@@ -58,6 +59,10 @@ def do_jekyll_pieces(conn: sqlite3.Connection):
 
 def do_jekyll_sets(conn: sqlite3.Connection):
     export_jekyll('sets', conn)
+
+
+def do_jekyll_stats(conn: sqlite3.Connection):
+    export_jekyll('stats', conn)
 
 
 def do_pieces(conn: sqlite3.Connection):
@@ -133,6 +138,7 @@ COMMANDS = {
     'jekyll-sets'  : "export Jekyll _data/sets.json",
     'jekyll-pieces': "export Jekyll _data/pieces.json",
     'jekyll-parts' : "export Jekyll _data/parts.json",
+    'jekyll-stats' : "export Jekyll _data/stats.json",
     'all'          : "export all the above",
     'piece-images' : "collect piece images",
 }
