@@ -225,7 +225,8 @@ def db(limit: int | None):
     conn.executescript(root.joinpath('scripts/schema.sql').read_text())
     conn.execute("insert into config values (?, ?, ?)", (CDN_URL, PREVIEW_SIZE[0], PREVIEW_SIZE[1]))
 
-    mandatory = set() if limit is None else {root / f'sets/{s}/info.ini' for s in ['C66010', 'C71008', 'C81011']}
+    mandatory_set_nums = ['C51009', 'C66010', 'C71008', 'C81011']
+    mandatory = set() if limit is None else {root / f'sets/{s}/info.ini' for s in mandatory_set_nums}
     for ini in islice(root.glob('sets/C*/info.ini'), limit):
         import_set(ini, conn)
         mandatory.discard(ini)

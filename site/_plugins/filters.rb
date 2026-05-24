@@ -20,7 +20,6 @@ module Jekyll
     end
 
     def parents(page)
-      pages = @context.registers[:site].pages
       parents = []
       visited = Set.new
       title = page.fetch("parent", nil)
@@ -31,7 +30,7 @@ module Jekyll
 
         visited.add(title)
 
-        parent = pages.find { |p| p.data.fetch("title", nil) == title }
+        parent = page(title)
         raise ArgumentError, "parent #{title.inspect} not found" if parent.nil?
 
         parents.unshift(parent)
@@ -41,25 +40,14 @@ module Jekyll
       parents
     end
 
-    def piece(piece_num, type = "img", size = "pv")
-      case type
-      when "img" then img(piece_num, size)
-      else raise SyntaxError, "invalid type: #{type.inspect}"
-      end
-    end
-
     private
 
-    def img(piece_num, size = "pv")
-      piece = pieces[piece_num]
-      piece.dig(*(size == "pv" ? %w(preview img) : ["img"]))
-    end
-
-    def pieces
-      @pieces ||= begin
-        site = @context.registers[:site]
-        site.data["pieces"].each_with_object({}) { |item, hash| hash[item["piece_num"]] = item }
-      end
+    def page(title)
+      @context.registers[:titles_cache] ||=
+        @context.registers[:site].pages.each_with_object({}) do |item, hash|
+          hash[item.data["title"]] = item if item.data.key?("title")
+        end
+      @context.registers[:titles_cache][title]
     end
   end
 

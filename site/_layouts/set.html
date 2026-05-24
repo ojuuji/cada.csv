@@ -9,7 +9,8 @@ layout: page
 {%- if page.set.versions %}
 <h2>Versions</h2>
 
-{%- for version in page.set.versions %}
+{%- for item in page.set.versions %}
+{%- assign version = item[1] %}
 <h3><a href="{{ version.version }}">Version {{ version.version }}</a></h3>
 
 {% include content/set-version-summary.html set=page.set set_version=version %}

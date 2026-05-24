@@ -8,14 +8,14 @@ module Jekyll
       def pv_width
         @pv_width ||= @obj.data["pieces"]
           .lazy
-          .map { |piece| piece.dig("preview", "width") }
+          .map { |_, piece| piece.dig("preview", "width") }
           .find { |width| !width.nil? }
       end
 
       def pv_height
         @pv_height ||= @obj.data["pieces"]
           .lazy
-          .map { |piece| piece.dig("preview", "height") }
+          .map { |_, piece| piece.dig("preview", "height") }
           .find { |height| !height.nil? }
       end
     end

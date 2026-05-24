@@ -5,8 +5,9 @@ layout: page
 <div class="piece-grid">
 {% for piece in page.set_version.inventory %}
   {%- assign piece_desc = piece.quantity | append: "x " | append: piece.piece_num %}
+  {%- assign preview = site.data.pieces[piece.piece_num].preview %}
   <a class="piece-tile" href="/pieces/{{ piece.piece_num }}/" title="{{ piece_desc }}" aria-label="{{ piece_desc }}">
-    <img src="{{ piece.piece_num | piece: "img" }}" width="{{ site.pv_width }}" height="{{ site.pv_height }}" alt="{{ piece.piece_num }}" loading="lazy"/>
+    <img src="{{ preview.img }}" width="{{ preview.width }}" height="{{ preview.height }}" alt="{{ piece.piece_num }}" loading="lazy"/>
     <span class="piece-desc">{{ piece_desc }}</span>
   </a>
 {% endfor %}

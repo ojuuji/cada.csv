@@ -21,7 +21,7 @@ module Jekyll
 
   class SetPageGenerator < Generator
     def generate(site)
-      site.data["sets"].each do |set|
+      site.data["sets"].each do |_, set|
         site.pages << SetPage.new(site, set)
       end
     end
@@ -40,8 +40,8 @@ module Jekyll
 
   class SetVersionPageGenerator < Generator
     def generate(site)
-      site.data["sets"].each do |set|
-        set["versions"].each do |version|
+      site.data["sets"].each do |_, set|
+        set["versions"].each do |_, version|
           site.pages << SetVersionPage.new(site, set, version)
           unless version["inventory"].nil?
             site.pages << InventoryCsv.new(site, set, version)
@@ -91,7 +91,7 @@ module Jekyll
 
   class PiecePageGenerator < Generator
     def generate(site)
-      site.data["pieces"].each do |piece|
+      site.data["pieces"].each do |_, piece|
         site.pages << PiecePage.new(site, piece)
         site.pages << PieceSubPage.new(site, piece, "Sets")
         site.pages << PieceSubPage.new(site, piece, "Set Versions")
@@ -125,7 +125,7 @@ module Jekyll
 
   class PartPageGenerator < Generator
     def generate(site)
-      site.data["parts"].each do |part|
+      site.data["parts"].each do |_, part|
         site.pages << PartPage.new(site, part)
       end
     end

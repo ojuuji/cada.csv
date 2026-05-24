@@ -3,7 +3,7 @@ layout: page
 ---
 
 {%- assign bom_pages = page.set_version.bom.pages %}
-{%- assign ref = page.set_version.refs | where: "file", page.set_version.bom.ref | first -%}
+{%- assign ref = page.set_version.refs[page.set_version.bom.ref] -%}
 
 <dl>
   <dt>PageCount</dt>

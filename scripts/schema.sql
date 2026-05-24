@@ -10,7 +10,7 @@ create table piece_images (set_num TEXT, version TEXT, piece_num TEXT, img TEXT,
 -- It stores also cases where piece_num = alias. In the following views this
 -- allows to use join instead of left join and refer aliases.piece_num directly
 -- instead of using coalesce(aliases.piece_num, <table>.piece_num), which
--- drastically improve performance.
+-- drastically improves performance.
 create table aliases (piece_num TEXT, alias TEXT);
 create table piece_props (piece_num TEXT, name TEXT, part_num TEXT);
 create table part_props (part_num TEXT, name TEXT);
@@ -126,8 +126,8 @@ with
         select
             set_num,
             version,
-            json_group_array(
-                json_object(
+            json_group_object(
+                file, json_object(
                     'file'   , file,
                     'quality', quality,
                     'spec'   , spec,
@@ -247,9 +247,9 @@ with
         select
             set_num,
             version,
-            json_group_array(
-                json_object(
-                    'piece_num', piece_num,
+            json_group_object(
+                a.piece_num, json_object(
+                    'piece_num', a.piece_num,
                     'img'      , piece_image_base_url || img || '?' || ts,
                     'type'     , type,
                     'width'    , width,
@@ -259,11 +259,11 @@ with
                     part_num
             ) piece_images
         from
-            piece_images
-        join
-            piece_props
-        using
-            (piece_num)
+            piece_images i
+        join aliases a
+            on i.piece_num = a.alias
+        left join piece_props p
+            on a.piece_num = p.piece_num
         join
             piece_image_base_url_agg
         using
@@ -274,21 +274,21 @@ with
     set_versions_agg as (
         select
             set_num,
-            json_group_array(
-                json_object(
-                    'version'         , version,
-                    'refs'            , json(set_version_refs),
-                    'bom'             , json_object(
-                                            'total'  , total_bom,
-                                            'unique' , unique_bom,
-                                            'ref'    , bom_file,
-                                            'ref_url', bom_base_url || bom_ref,
-                                            'pages'  , json(bom_pages)
-                                        ),
-                    'has_w'           , has_w,
-                    'notes'           , json(set_version_notes),
-                    'inventory'       , json(inventory),
-                    'piece_images'    , json(piece_images)
+            json_group_object(
+                version, json_object(
+                    'version'     , version,
+                    'refs'        , json(set_version_refs),
+                    'bom'         , json_object(
+                                        'total'  , total_bom,
+                                        'unique' , unique_bom,
+                                        'ref'    , bom_file,
+                                        'ref_url', bom_base_url || bom_ref,
+                                        'pages'  , json(bom_pages)
+                                    ),
+                    'has_w'       , has_w,
+                    'notes'       , json(set_version_notes),
+                    'inventory'   , json(inventory),
+                    'piece_images', json(piece_images)
                 )
                 order by
                     version
@@ -342,8 +342,8 @@ with
             set_num
     )
 select
-    json_group_array(
-        json_object(
+    json_group_object(
+        set_num, json_object(
             'set_num'   , set_num,
             'title'     , title,
             'total_box' , num_pieces,
@@ -383,43 +383,25 @@ with
         group by
             piece_num
     ),
-    piece_image_base_url_agg as (
-        select
-            set_num,
-            version,
-            (select cdn_url from config) || '/sets/' || set_num || '/' || version || '/pieces/' piece_image_base_url
-        from
-            piece_images
-        group by
-            set_num, version
-    ),
     images_agg as (
         select
             piece_num,
             json_group_array(
                 json_object(
                     'set_num', set_num,
-                    'version', version,
-                    'img'    , piece_image_base_url || img || '?' || ts,
-                    'type'   , type,
-                    'width'  , width,
-                    'height' , height
+                    'version', version
                 )
                 order by
                     set_num, version
             ) images
         from
             canonical_piece_images
-        join
-            piece_image_base_url_agg
-        using
-            (set_num, version)
         group by
             piece_num
     )
 select
-    json_group_array(
-        json_object(
+    json_group_object(
+        piece_num, json_object(
             'piece_num', piece_num,
             'name'     , part_props.name || coalesce(', ' || pieces.name, ''),
             'part_num' , part_num,
@@ -469,8 +451,8 @@ with
             part_num
     )
 select
-    json_group_array(
-        json_object(
+    json_group_object(
+        part_num, json_object(
             'part_num', part_num,
             'name'    , name,
             'pieces'  , json(pieces)

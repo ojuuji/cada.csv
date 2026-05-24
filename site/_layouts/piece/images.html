@@ -3,12 +3,13 @@ layout: page
 ---
 
 <div class="piece-flex">
-{% for image in page.piece.images %}
+{% for origin in page.piece.images %}
+  {%- assign image = site.data.sets[origin.set_num].versions[origin.version].piece_images[page.piece.piece_num] %}
   {%- assign full_type = image.type | capitalize %}
-  {%- assign full_desc = image.set_num | append: "/" | append: image.version | append: " (" | append: full_type | append: ")" %}
+  {%- assign full_desc = origin.set_num | append: "/" | append: origin.version | append: " (" | append: full_type | append: ")" %}
   {%- assign short_type = image.type | slice: 2 | capitalize %}
-  {%- assign short_desc = image.set_num | append: "/" | append: image.version | append: ":" | append: short_type %}
-  <a class="piece-tile" href="/{{ image.set_num }}/{{ image.version }}/" title="{{ full_desc }}" aria-label="{{ full_desc }}">
+  {%- assign short_desc = origin.set_num | append: "/" | append: origin.version | append: ":" | append: short_type %}
+  <a class="piece-tile" href="/{{ origin.set_num }}/{{ origin.version }}/" title="{{ full_desc }}" aria-label="{{ full_desc }}">
     <img src="{{ image.img }}" width="{{ image.width }}" height="{{ image.height }}" alt="{{ full_desc }}" loading="lazy">
     <span class="piece-desc">{{ short_desc }}</span>
   </a>

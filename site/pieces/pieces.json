@@ -2,7 +2,8 @@
 layout:
 ---
 [
-{%- for piece in site.data.pieces -%}
+{%- for item in site.data.pieces -%}
+{%- assign piece = item[1] %}
 {"img":"{{ piece.preview.img }}","piece_num":"{{ piece.piece_num }}","desc":"{{ piece.name }}","num_sets":{{ piece.sets | group_by: 'set_num' | size }}}
 {%- unless forloop.last %},{% endunless -%}
 {%- endfor -%}
