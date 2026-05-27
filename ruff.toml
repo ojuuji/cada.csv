@@ -10,4 +10,4 @@ ignore = ["E203"]
 force-sort-within-sections = true
 order-by-type = false
 no-sections = true
-forced-separate = ["common"]
+forced-separate = ["common", "pdf_utils", "waifu2x"]

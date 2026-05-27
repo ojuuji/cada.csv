@@ -71,7 +71,7 @@ def do_pieces(conn: sqlite3.Connection):
 
 def resize_image(src: Path, dst_dir: Path, size: tuple[int, int]):
     with Image.open(src) as img:
-        img.thumbnail(size, Image.Resampling.HAMMING)
+        img.thumbnail(size, Image.Resampling.LANCZOS)
         result = Image.new('RGBA', size, (0, 0, 0, 0))
         offset = ((size[0] - img.width) // 2, (size[1] - img.height) // 2)
         result.paste(img, offset)

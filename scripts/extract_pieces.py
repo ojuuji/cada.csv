@@ -1,14 +1,15 @@
 #! /bin/env python3
 
 import fitz
-import io
 from pathlib import Path
 from PIL import Image
 import shutil
-import subprocess
-import sys
 
 from common import get_bom, lut_trim, read_ini, SetAction, SetProcessor
+
+from pdf_utils import render_xref
+
+from waifu2x import run_waifu2x_dir
 
 
 def do_extract(path: Path, notify):
@@ -36,25 +37,8 @@ def do_extract(path: Path, notify):
         page = doc[page_num - 1]
 
         for img in page.get_images():
-            pix = fitz.Pixmap(doc, img[0])
-            if img[1] > 0:
-                if pix.alpha:
-                    raise ValueError(f"unexpected alpha channel in xref {img[0]} with smask")
-                mask = fitz.Pixmap(doc, img[1])
-                if mask.n != 1:
-                    raise ValueError(f"unexpected number of channels {mask.n} in smask {img[1]}")
-                if (mask.width, mask.height) != (pix.width, pix.height):
-                    mask_img = Image.frombytes("L", (mask.width, mask.height), mask.samples)
-                    mask_img = mask_img.resize((pix.width, pix.height), Image.Resampling.LANCZOS)
-                    buf = io.BytesIO()
-                    mask_img.save(buf, format='PNG')
-                    mask = fitz.Pixmap(buf.getvalue())
-                pix = fitz.Pixmap(pix, mask)
-            if '/ColorSpace' in doc.xref_object(img[0], compressed=True):
-                pix = fitz.Pixmap(fitz.csRGB, pix)
-            if repr(pix.colorspace) != repr(fitz.csRGB):
-                raise ValueError(f"unexpected colorspace {pix.colorspace} in xref {img[0]}")
-            pix.save(out_dir / f"p-{idx:0{idx_len}d}-{page_num:0{page_len}d}-{img[0]:0{xref_len}d}.png")
+            png = out_dir / f"p-{idx:0{idx_len}d}-{page_num:0{page_len}d}-{img[0]:0{xref_len}d}.png"
+            render_xref(doc, img[0], img[1], png)
             idx += 1
 
     if bom.pages.stop - bom.pages.start > 1:
@@ -135,13 +119,7 @@ def do_waifu2x(path: Path, notify):
 
     diff_5_30(path, src_dir)
 
-    out_dir = path / WAIFU2X.out_dir
-    list_data = '\n'.join(img.as_posix() for img in src_dir.glob('*.png'))
-    list_file = out_dir.with_suffix('.txt')
-    list_file.write_text(list_data)
-    subprocess.run([sys.executable, '-m', 'waifu2x.cli', '-i', list_file, '-o', out_dir,
-                    '--method', 'noise', '--style', 'art_scan', '--noise-level', '1'])
-    list_file.unlink()
+    run_waifu2x_dir(list(src_dir.glob('*.png')), path / WAIFU2X.out_dir, 1)
 
 
 def do_all(run_other):

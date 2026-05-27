@@ -1,0 +1,206 @@
+#! /bin/env python3
+
+import argparse
+import fitz
+import io
+import math
+from pathlib import Path
+from PIL import Image
+import statistics
+from tabulate import tabulate
+
+
+def colorspace(name):
+    if name == 'DeviceCMYK':
+        return 'cmyk'
+    if name == 'DeviceRGB':
+        return 'rgb'
+    if name == 'ICCBased':
+        return 'icc'
+    if name == 'Indexed':
+        return 'index'
+    raise ValueError(f"unknown colorspace name: {name}")
+
+
+def encoder(name):
+    if name == 'DCTDecode':
+        return 'jpeg'
+    if name == 'FlateDecode':
+        return 'image'
+    if name == 'JPXDecode':
+        return 'jpx'
+    raise ValueError(f"unknown encoder name: {name}")
+
+
+def collect_images(page: fitz.Page, verbose: bool = False) -> list:
+    images = []
+
+    for img in page.get_images(full=True):
+        if verbose:
+            print(img)
+        xref = img[0]
+        rects = page.get_image_rects(xref, transform=True)
+        if not rects:
+            print(f":: FYI: no rects for page {page.number} image {xref}")
+            continue
+        if verbose:
+            print(f"  {rects}")
+        transform = rects[0][1]
+        w, h = img[2], img[3]
+        x_dpi = w / math.sqrt(transform.a ** 2 + transform.b ** 2) * 72
+        y_dpi = h / math.sqrt(transform.c ** 2 + transform.d ** 2) * 72
+
+        images.append([page.number, xref, img[1], w, h, colorspace(img[5]), encoder(img[8]), x_dpi, y_dpi])
+        if verbose:
+            print(f"  dpi: {x_dpi} x {y_dpi}")
+
+    return images
+
+
+def save_images_report(images: list, report: Path):
+    headers = ["page", "xref", "smask", "width", "height", "color", "enc", "x_dpi", "y_dpi"]
+    report.write_text(tabulate(images, headers=headers, floatfmt='.0f'))
+
+
+def calc_dpi(images: list) -> int:
+    dpi_values: list[float] = [row[7] for row in images]
+    dpi_min = min(dpi_values)
+    diff = 1.1  # consider up to 10% larger
+    mean = round(statistics.mean(dpi for dpi in dpi_values if dpi <= dpi_min * diff))
+
+    if 95 <= mean <= 110:
+        return 100
+    if 145 <= mean <= 160:
+        return 150
+    if 195 <= mean <= 210:
+        return 200
+    if 295 <= mean <= 310:
+        return 300
+
+    raise ValueError(f"unexpected dpi mean value: {mean}")
+
+
+def extract_xref(doc: fitz.Document, xref: int, base_path: Path, force_png: bool = False) -> Path:
+    data = doc.extract_image(xref)
+    # Prefer the original format unless it causes problems:
+    #   - jpx is unsupported by major browsers
+    #   - cmyk causes color issues in Pillow while fitz handles this well
+    if force_png or data['ext'] == 'jpx' or data['cs-name'] == 'DeviceCMYK':
+        img = fitz.Pixmap(data['image'])
+        if img.colorspace and img.colorspace.n > 3:
+            img = fitz.Pixmap(fitz.csRGB, img)
+        data['image'] = img.tobytes()
+        path = base_path.with_suffix('.png')
+    else:
+        path = base_path.with_suffix(f".{data['ext']}")
+
+    path.parent.mkdir(exist_ok=True)
+    path.write_bytes(data['image'])
+
+    return path
+
+
+def extract_page(doc: fitz.Document, page_num: int, base_path: Path, force_png: bool = False) -> Path:
+    page = doc[page_num - 1]
+    images = page.get_images()
+    if len(images) != 1:
+        raise ValueError(f"expected single image to extract but found {len(images)}")
+    if images[0][1]:
+        raise ValueError(f"non-empty smask {images[0][1]} when extracting single page image xref {images[0][0]}")
+
+    return extract_xref(doc, images[0][0], base_path, force_png)
+
+
+def render_xref(doc: fitz.Document, xref: int, smask: int, png: Path):
+    pix = fitz.Pixmap(doc, xref)
+    if smask > 0:
+        if pix.alpha:
+            raise ValueError(f"unexpected alpha channel in xref {xref} with smask")
+        mask = fitz.Pixmap(doc, smask)
+        if mask.n != 1:
+            raise ValueError(f"unexpected number of channels {mask.n} in smask {smask}")
+        if (mask.width, mask.height) != (pix.width, pix.height):
+            mask_img = Image.frombytes("L", (mask.width, mask.height), mask.samples)
+            mask_img = mask_img.resize((pix.width, pix.height), Image.Resampling.LANCZOS)
+            buf = io.BytesIO()
+            mask_img.save(buf, format='PNG')
+            mask = fitz.Pixmap(buf.getvalue())
+        pix = fitz.Pixmap(pix, mask)
+    if '/ColorSpace' in doc.xref_object(xref, compressed=True):
+        pix = fitz.Pixmap(fitz.csRGB, pix)
+    if repr(pix.colorspace) != repr(fitz.csRGB):
+        raise ValueError(f"unexpected colorspace {pix.colorspace} in xref {xref}")
+    pix.save(png)
+
+
+def render_page(page: fitz.Page, dpi: int, dst: Path, verbose: bool):
+    # Calculate exact pixel dimensions at target DPI
+    exact_w = page.rect.width * dpi / 72
+    exact_h = page.rect.height * dpi / 72
+
+    # Round up to nearest integer
+    target_w = round(exact_w)
+    target_h = round(exact_h)
+
+    # Calculate matrix that gives exactly those pixel dimensions
+    scale_x = target_w / page.rect.width
+    scale_y = target_h / page.rect.height
+    matrix = fitz.Matrix(scale_x, scale_y)
+
+    pix = page.get_pixmap(matrix=matrix)
+    dst.parent.mkdir(exist_ok=True)
+    pix.save(dst)
+
+    if verbose:
+        print(f"  exact dimensions: {exact_w} x {exact_h}")
+        print(f"  target dimensions: {target_w} x {target_h}")
+        print(f"  actual dimensions: {pix.width} x {pix.height}")
+        print(f"  rough scale: {dpi / 72} x {dpi / 72}")
+        print(f"  calculated scale: {scale_x} x {scale_y}")
+
+
+class Args(argparse.Namespace):
+    command : str
+    pdf     : Path
+    page_num: int
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description="pdf helper for images extraction")
+    subparsers = parser.add_subparsers(dest='command', required=True)
+
+    subparser = subparsers.add_parser('extract', aliases=['e'])
+    subparser.add_argument('pdf', type=Path, help="pdf to extract images from")
+    subparser.add_argument('page_num', type=int, help="page number of page to extract")
+
+    subparser = subparsers.add_parser('strip', aliases=['s'])
+    subparser.add_argument('pdf', type=Path, help="pdf to delete images from")
+    subparser.add_argument('page_num', type=int, help="page number of page to strip")
+
+    args = parser.parse_args(namespace=Args())
+
+    if not args.pdf.is_file():
+        parser.error(f"not a file: {args.pdf.as_posix()}")
+
+    doc = fitz.open(args.pdf)
+    page = doc[args.page_num - 1]
+    images = collect_images(page)
+
+    if args.command in ['extract', 'e']:
+        out_dir = args.pdf.with_name(f'{args.pdf.name}_page{args.page_num}')
+        out_dir.mkdir(exist_ok=True)
+
+        save_images_report(images, out_dir / 'images.txt')
+
+        xref_len = len(str(max(images, key=lambda i: i[1])[1]))
+
+        for img in images:
+            render_xref(doc, img[1], img[2], out_dir / f'{img[1]:0{xref_len}d}.png')
+
+    elif args.command in ['strip', 's']:
+        for img in images:
+            page.delete_image(img[1])
+
+        dpi = calc_dpi(images)
+        pix = page.get_pixmap(dpi=dpi)
+        pix.save(args.pdf.with_name(f'{args.pdf.name}_page{args.page_num}.png'))
