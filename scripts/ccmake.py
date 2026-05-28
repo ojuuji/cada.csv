@@ -95,7 +95,7 @@ class SetVersionModel(IniModel):
             elif key == 'bom':
                 filtered['bom_ref'] = re.sub(r'(\.pdf)(\[[^]]+\])', r'\2\1', value)
                 filtered['bom_file'] = value.split('[')[0]
-            elif key not in ignored_keys:
+            elif key not in ignored_keys and not key.startswith('image'):
                 filtered[key] = value
 
         filtered['refs'] = [{'file': key, **globals, **value} for key, value in refs.items()]
