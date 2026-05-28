@@ -173,6 +173,9 @@ if __name__ == '__main__':
     subparser.add_argument('pdf', type=Path, help="pdf to extract images from")
     subparser.add_argument('page_num', type=int, help="page number of page to extract")
 
+    subparser = subparsers.add_parser('extractall', aliases=['a'])
+    subparser.add_argument('pdf', type=Path, help="pdf to extract images from")
+
     subparser = subparsers.add_parser('strip', aliases=['s'])
     subparser.add_argument('pdf', type=Path, help="pdf to delete images from")
     subparser.add_argument('page_num', type=int, help="page number of page to strip")
@@ -183,24 +186,53 @@ if __name__ == '__main__':
         parser.error(f"not a file: {args.pdf.as_posix()}")
 
     doc = fitz.open(args.pdf)
-    page = doc[args.page_num - 1]
-    images = collect_images(page)
 
-    if args.command in ['extract', 'e']:
-        out_dir = args.pdf.with_name(f'{args.pdf.name}_page{args.page_num}')
+    if args.command in ['extractall', 'a']:
+        out_dir = args.pdf.with_name(f'{args.pdf.name}_all_pages')
         out_dir.mkdir(exist_ok=True)
 
-        save_images_report(images, out_dir / 'images.txt')
+        xrefs = {}
+        masks = []
+        for xref in range(1, doc.xref_length()):
+            if not doc.xref_is_stream(xref):
+                continue
 
-        xref_len = len(str(max(images, key=lambda i: i[1])[1]))
+            obj = doc.xref_object(xref, compressed=False)
+            if "/Subtype /Image" not in obj:
+                continue
 
-        for img in images:
-            render_xref(doc, img[1], img[2], out_dir / f'{img[1]:0{xref_len}d}.png')
+            info = doc.extract_image(xref)
+            smask = info.get("smask", 0)
+            xrefs[xref] = smask
+            masks += [smask]
 
-    elif args.command in ['strip', 's']:
-        for img in images:
-            page.delete_image(img[1])
+        for smask in masks:
+            if smask in xrefs:
+                del xrefs[smask]
 
-        dpi = calc_dpi(images)
-        pix = page.get_pixmap(dpi=dpi)
-        pix.save(args.pdf.with_name(f'{args.pdf.name}_page{args.page_num}.png'))
+        xref_len = len(str(doc.xref_length()))
+        for xref, smask in xrefs.items():
+            render_xref(doc, xref, smask, out_dir / f'{xref:0{xref_len}d}.png')
+
+    else:
+        page = doc[args.page_num - 1]
+        images = collect_images(page)
+
+        if args.command in ['extract', 'e']:
+            out_dir = args.pdf.with_name(f'{args.pdf.name}_page{args.page_num}')
+            out_dir.mkdir(exist_ok=True)
+
+            save_images_report(images, out_dir / 'images.txt')
+
+            xref_len = len(str(max(images, key=lambda i: i[1])[1]))
+
+            for img in images:
+                render_xref(doc, img[1], img[2], out_dir / f'{img[1]:0{xref_len}d}.png')
+
+        elif args.command in ['strip', 's']:
+            for img in images:
+                page.delete_image(img[1])
+
+            dpi = calc_dpi(images)
+            pix = page.get_pixmap(dpi=dpi)
+            pix.save(args.pdf.with_name(f'{args.pdf.name}_page{args.page_num}.png'))
