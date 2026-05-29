@@ -128,6 +128,21 @@ def import_set_version(ini: Path, conn: sqlite3.Connection):
         conn.executemany("insert into bom values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                          [[set_num, version, *row] for row in read_csv(path)])
 
+    def image_priority(row):
+        path = Path(row[0])
+        priorities = ["render", "model", "cover"]
+        for i, prefix in enumerate(priorities):
+            if path.stem == prefix:
+                return i * 100
+            if path.stem.startswith(prefix):
+                return i + int(path.stem.removeprefix(prefix))
+        return len(priorities) * 100
+
+    path = ini.parent / 'images.csv'
+    if path.exists():
+        images = sorted([[set_num, version, image_priority(row), *row] for row in read_csv(path)], key=lambda x: x[2])  # type: ignore
+        conn.executemany("insert into set_images values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", images)
+
     path = ini.parent / 'pieces.csv'
     if path.exists():
         conn.executemany("insert into piece_images values (?, ?, ?, ?, ?, ?, ?, ?)",

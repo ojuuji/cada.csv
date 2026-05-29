@@ -13,7 +13,7 @@ from pdf_utils import calc_dpi, collect_images, extract_page, render_page, rende
 
 from waifu2x import apply_waifu2x_spec
 
-PREVIEW_WIDTH = 700
+PREVIEW_WIDTH = 704
 
 
 def do_export(path: Path, verbose: bool, notify):

@@ -5,6 +5,7 @@ create table set_versions (set_num TEXT, version TEXT, num_pieces INTEGER, bom_r
 create table set_version_notes (set_num TEXT, version TEXT, note TEXT);
 create table set_version_refs (set_num TEXT, version TEXT, file TEXT, quality TEXT, spec EXT, from_ TEXT, sku TEXT);
 create table inventories (set_num TEXT, version TEXT, piece_num TEXT, quantity INTEGER);
+create table set_images (set_num TEXT, version TEXT, priority INT, img TEXT, width INTEGER, height INTEGER, ts INTEGER, pv_img TEXT, pv_width INTEGER, pv_height INTEGER, pv_ts INTEGER);
 create table bom (set_num TEXT, version TEXT, img TEXT, width INTEGER, height INTEGER, ts INTEGER, pv_img TEXT, pv_width INTEGER, pv_height INTEGER, pv_ts INTEGER);
 create table piece_images (set_num TEXT, version TEXT, piece_num TEXT, img TEXT, type TEXT, width INTEGER, height INTEGER, ts INTEGER);
 -- It stores also cases where piece_num = alias. In the following views this
@@ -162,13 +163,87 @@ with
         group by
             set_num, version
     ),
-    bom_base_url_agg as (
+    cdn_set_url_agg as (
+        select
+            set_num,
+            (select cdn_url from config) || '/sets/' || set_num cdn_set_url
+        from
+            sets
+        group by
+            set_num
+    ),
+    set_images_ordered as (
+        select
+            set_num,
+            json_object(
+                'priority', priority,
+                'img'     , cdn_set_url || '/' || version || '/images/' || img || '?' || ts,
+                'width'   , width,
+                'height'  , height,
+                'preview' , json_object(
+                    'img'   , cdn_set_url || '/' || version || '/images/' || pv_img || '?' || pv_ts,
+                    'width' , pv_width,
+                    'height', pv_height
+                )
+            ) set_image,
+            row_number() over (
+                partition by set_num
+                order by
+                    case when version like 'X%' then 0 else 1 end,  -- prefer X<N> over <N>
+                    -cast(ltrim(version, 'X') as integer),          -- then highest version number
+                    priority                                        -- then highest priority within version
+            ) rn
+        from
+            set_images
+        join
+            cdn_set_url_agg
+        using
+            (set_num)
+    ),
+    set_image_agg as (
+        select
+            set_num,
+            set_image
+        from
+            set_images_ordered
+        where
+            rn = 1
+    ),
+    cdn_set_version_url_agg as (
         select
             set_num,
             version,
-            (select cdn_url from config) || '/sets/' || set_num || '/' || version || '/bom/' bom_base_url
+            (select cdn_url from config) || '/sets/' || set_num || '/' || version cdn_set_version_url
         from
-            bom
+            set_versions
+        group by
+            set_num, version
+    ),
+    set_version_images_agg as (
+        select
+            set_num,
+            version,
+            json_group_array(
+                json_object(
+                    'priority', priority,
+                    'img'     , cdn_set_version_url || '/images/' || img || '?' || ts,
+                    'width'   , width,
+                    'height'  , height,
+                    'preview' , json_object(
+                        'img'   , cdn_set_version_url || '/images/' || pv_img || '?' || pv_ts,
+                        'width' , pv_width,
+                        'height', pv_height
+                    )
+                )
+                order by
+                    priority
+            ) set_version_images
+        from
+            set_images
+        join
+            cdn_set_version_url_agg
+        using
+            (set_num, version)
         group by
             set_num, version
     ),
@@ -178,11 +253,11 @@ with
             version,
             json_group_array(
                 json_object(
-                    'img'    , bom_base_url || img || '?' || ts,
+                    'img'    , cdn_set_version_url || '/bom/' || img || '?' || ts,
                     'width'  , width,
                     'height' , height,
                     'preview', json_object(
-                        'img'   , bom_base_url || pv_img || '?' || pv_ts,
+                        'img'   , cdn_set_version_url || '/bom/' || pv_img || '?' || pv_ts,
                         'width' , pv_width,
                         'height', pv_height
                     )
@@ -193,7 +268,7 @@ with
         from
             bom
         join
-            bom_base_url_agg
+            cdn_set_version_url_agg
         using
             (set_num, version)
         group by
@@ -233,16 +308,6 @@ with
         group by
             set_num, version
     ),
-    piece_image_base_url_agg as (
-        select
-            set_num,
-            version,
-            (select cdn_url from config) || '/sets/' || set_num || '/' || version || '/pieces/' piece_image_base_url
-        from
-            piece_images
-        group by
-            set_num, version
-    ),
     piece_images_agg as (
         select
             set_num,
@@ -250,7 +315,7 @@ with
             json_group_object(
                 a.piece_num, json_object(
                     'piece_num', a.piece_num,
-                    'img'      , piece_image_base_url || img || '?' || ts,
+                    'img'      , cdn_set_version_url || '/pieces/' || img || '?' || ts,
                     'type'     , type,
                     'width'    , width,
                     'height'   , height
@@ -265,7 +330,7 @@ with
         left join piece_props p
             on a.piece_num = p.piece_num
         join
-            piece_image_base_url_agg
+            cdn_set_version_url_agg
         using
             (set_num, version)
         group by
@@ -278,11 +343,12 @@ with
                 version, json_object(
                     'version'     , version,
                     'refs'        , json(set_version_refs),
+                    'images'      , json(set_version_images),
                     'bom'         , json_object(
                                         'total'  , total_bom,
                                         'unique' , unique_bom,
                                         'ref'    , bom_file,
-                                        'ref_url', bom_base_url || bom_ref,
+                                        'ref_url', cdn_set_version_url || '/bom/' || bom_ref,
                                         'pages'  , json(bom_pages)
                                     ),
                     'has_w'       , has_w,
@@ -308,11 +374,15 @@ with
         using
             (set_num, version)
         left join
+            set_version_images_agg
+        using
+            (set_num, version)
+        left join
             bom_pages_agg
         using
             (set_num, version)
         left join
-            bom_base_url_agg
+            cdn_set_version_url_agg
         using
             (set_num, version)
         left join
@@ -347,6 +417,7 @@ select
             'set_num'   , set_num,
             'title'     , title,
             'total_box' , num_pieces,
+            'image'     , json(set_image),
             'notes'     , json(set_notes),
             'versions'  , json(set_versions)
         )
@@ -355,6 +426,10 @@ select
     )
 from
     sets
+left join
+    set_image_agg
+using
+    (set_num)
 left join
     set_notes_agg
 using
