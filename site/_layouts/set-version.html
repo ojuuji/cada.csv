@@ -2,17 +2,38 @@
 layout: page
 ---
 
-<h2>General Info</h2>
+{% capture set_info %}
+<h2 class="mt-0">General Info</h2>
 
 {% include content/set-summary.html set=page.set %}
+<hr>
 
 <h2>This Version</h2>
 
 {% include content/set-version-summary.html set=page.set set_version=page.set_version print_notes=true %}
+{%- if page.set_version.bom.pages or page.set_version.inventory %}
+<div class="d-flex gap-2 mt-3">
+  {%- if page.set_version.bom.pages %}
+  <a href="bom" class="btn btn-outline-secondary btn-sm">BOM</a>
+  {%- endif %}
+  {%- if page.set_version.inventory %}
+  <a href="inventory" class="btn btn-outline-secondary btn-sm">Inventory</a>
+  {%- endif %}
+</div>
+{% endif %}
+{%- endcapture -%}
 
-{% if page.set_version.bom.pages %}
-<p><a href="bom">BOM</a></p>
-{% endif %}
-{% if page.set_version.inventory %}
-<p><a href="inventory">Inventory</a></p>
-{% endif %}
+<div class="container px-0 py-3">
+{%- if page.set_version.images %}
+<div class="row g-4">
+<div class="col-lg-5 col-md-4 order-md-2 mx-auto">
+{% include content/carousel.html name="set image" images=page.set_version.images reveal=true %}
+</div>
+<div class="col-lg-7 col-md-8">
+{{ set_info }}
+</div>
+</div>
+{%- else %}
+{{ set_info }}
+{%- endif %}
+</div>

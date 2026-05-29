@@ -18,35 +18,8 @@ layout: page
 
 <div class="d-flex align-items-center justify-content-between mt-4 mb-2">
   <h2 class="my-0">BOM Pages</h2>
-  <button id="download-images" class="btn btn-sm btn-outline-secondary d-none" data-selector="#bom_carousel a[href]" data-filename="{{ page.set.set_num }}_{{ page.set_version.version }}_BOM.zip">
+  <button id="download-images" class="btn btn-sm btn-outline-secondary d-none" data-selector="#bom_page_carousel a[href]" data-filename="{{ page.set.set_num }}_{{ page.set_version.version }}_BOM.zip">
   </button>
 </div>
 
-<div id="bom_carousel" class="carousel slide">
-  {%- if bom_pages.size > 1 %}
-  <div class="carousel-indicators">
-    {%- for bom_page in bom_pages %}
-    <button data-bs-target="#bom_carousel" data-bs-slide-to="{{ forloop.index0 }}" aria-label="Page {{ forloop.index }} of {{ bom_pages.size }}"
-            {%- if forloop.first %} class="active" aria-current="true"{% endif %}></button>
-    {%- endfor %}
-  </div>
-  {%- endif %}
-  <div class="carousel-inner">
-    {%- for bom_page in bom_pages %}
-    <div class="carousel-item {% if forloop.first %}active{% endif %}">
-      <a href="{{ bom_page.img }}" target="_blank" aria-label="Open full resolution BOM page {{ forloop.index }}">
-        <img src="{{ bom_page.preview.img }}" width="{{ bom_page.preview.width }}" height="{{ bom_page.preview.height }}" class="d-block w-100 h-auto"
-             {%- unless forloop.first %} loading="lazy"{% endunless %} alt="BOM page {{ forloop.index }} of {{ bom_pages.size }}">
-      </a>
-    </div>
-    {%- endfor %}
-  </div>
-  {%- if bom_pages.size > 1 %}
-  <button class="carousel-control-prev" data-bs-target="#bom_carousel" data-bs-slide="prev" aria-label="Previous BOM page">
-    <span class="carousel-control-prev-icon" aria-hidden="true"></span>
-  </button>
-  <button class="carousel-control-next" data-bs-target="#bom_carousel" data-bs-slide="next" aria-label="Next BOM page">
-    <span class="carousel-control-next-icon" aria-hidden="true"></span>
-  </button>
-  {%- endif %}
-</div>
+{% include content/carousel.html name="BOM page" images=bom_pages %}

@@ -17,3 +17,4 @@ $body-whole-width: calc($tile-size * $tile-count + 2 * $main-padding-x + $body-l
 @import "pieces";
 @import "tabulator";
 @import "pagefind";
+@import "carousel";

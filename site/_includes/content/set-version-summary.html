@@ -1,14 +1,14 @@
 <dl>
-<dt>Pieces (total)</dt>
-<dd>{{ include.set_version.bom.total | default: 'TBD' }}</dd>
-<dt>Pieces (unique)</dt>
-<dd>{{ include.set_version.bom.unique | default: 'TBD' }}</dd>
+  <dt>Pieces (total)</dt>
+  <dd>{{ include.set_version.bom.total | default: 'TBD' }}</dd>
+  <dt>Pieces (unique)</dt>
+  <dd>{{ include.set_version.bom.unique | default: 'TBD' }}</dd>
 {%- if include.set_version.inventory %}
-<dt>Inventory</dt>
-{%- assign csv = include.set.set_num | append: "-" |  append: include.set_version.version | append: ".csv" %}
-<dd><a href="{{ csv }}">{{ csv }}</a></dd>
+  <dt>Inventory</dt>
+  {%- assign csv = include.set.set_num | append: "-" |  append: include.set_version.version | append: ".csv" %}
+  <dd><a href="{{ csv }}">{{ csv }}</a></dd>
 {%- endif %}
 {%- if include contains "print_notes" and include.print_notes %}
 {%- include content/notes.html notes=include.set_version.notes %}
-{% endif  %}
+{%- endif %}
 </dl>

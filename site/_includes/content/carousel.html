@@ -1,0 +1,32 @@
+{%- assign carousel_id = include.name | downcase | replace: " ", "_" | append: "_carousel" %}
+{%- if include contains "reveal" and include.reveal %}{%- assign reveal = " carousel-reveal" %}{% else %}{% assign reveal = "" %}{% endif %}
+{%- assign _rest = include.name | slice: 1, include.name.size %}
+{%- assign title = include.name | slice: 0 | upcase | append: _rest %}
+<div id="{{ carousel_id }}" class="carousel{{reveal}} slide pt-2">
+  {%- if include.images.size > 1 %}
+  <div class="carousel-indicators">
+    {%- for image in include.images %}
+    <button data-bs-target="#{{ carousel_id }}" data-bs-slide-to="{{ forloop.index0 }}" aria-label="{{ title }} {{ forloop.index }} of {{ include.images.size }}"
+            {%- if forloop.first %} class="active" aria-current="true"{% endif %}></button>
+    {%- endfor %}
+  </div>
+  {%- endif %}
+  <div class="carousel-inner">
+    {%- for image in include.images %}
+    <div class="carousel-item {% if forloop.first %}active{% endif %}">
+      <a href="{{ image.img }}" target="_blank" aria-label="Open full resolution {{ include.name }} {{ forloop.index }}">
+        <img src="{{ image.preview.img }}" width="{{ image.preview.width }}" height="{{ image.preview.height }}" class="w-100 h-auto"
+             {%- unless forloop.first %} loading="lazy"{% endunless %} alt="{{ title }} {{ forloop.index }} of {{ include.images.size }}">
+      </a>
+    </div>
+    {%- endfor %}
+  </div>
+  {%- if include.images.size > 1 %}
+  <button class="carousel-control-prev" data-bs-target="#{{ carousel_id }}" data-bs-slide="prev" aria-label="Previous {{ include.name }}">
+    <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+  </button>
+  <button class="carousel-control-next" data-bs-target="#{{ carousel_id }}" data-bs-slide="next" aria-label="Next {{ include.name }}">
+    <span class="carousel-control-next-icon" aria-hidden="true"></span>
+  </button>
+  {%- endif %}
+</div>

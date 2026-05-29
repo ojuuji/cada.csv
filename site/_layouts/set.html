@@ -2,18 +2,35 @@
 layout: page
 ---
 
-<h2>General Info</h2>
+{% capture set_info %}
+<h2 class="mt-0">General Info</h2>
 
 {% include content/set-summary.html set=page.set %}
 
 {%- if page.set.versions %}
-<h2>Versions</h2>
-
 {%- for item in page.set.versions %}
 {%- assign version = item[1] %}
-<h3><a href="{{ version.version }}">Version {{ version.version }}</a></h3>
+<hr>
+
+<h2><a href="{{ version.version }}">Version {{ version.version }}</a></h2>
 
 {% include content/set-version-summary.html set=page.set set_version=version %}
-
 {%- endfor %}
 {%- endif %}
+{%- endcapture -%}
+
+<div class="container px-0 py-3">
+{%- if page.set.image %}
+{%- assign images = "" | split: "," | push: page.set.image %}
+<div class="row g-4">
+<div class="col-lg-5 col-md-4 order-md-2 mx-auto">
+{% include content/carousel.html name="set image" images=images %}
+</div>
+<div class="col-lg-7 col-md-8">
+{{ set_info }}
+</div>
+</div>
+{%- else %}
+{{ set_info }}
+{%- endif %}
+</div>

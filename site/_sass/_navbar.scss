@@ -2,6 +2,7 @@
   padding-inline: map-get($spacers, 3);
   margin-inline: map-get($spacers, 2);
   font-family: var(--bs-font-monospace);
+  letter-spacing: -0.05em;
   @include focus-ring-inset;
 }
 
