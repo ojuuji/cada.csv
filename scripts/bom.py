@@ -13,7 +13,7 @@ from pdf_utils import calc_dpi, collect_images, extract_page, render_page, save_
 
 from waifu2x import apply_waifu2x_spec
 
-PREVIEW_WIDTH = 700
+PREVIEW_WIDTH = 880
 
 
 def render_bom(doc: fitz.Document, pages: range, dpi: int, clip: tuple | None, bom: Path, verbose: bool):
@@ -99,7 +99,7 @@ def do_preview(path: Path, notify):
         with Image.open(img) as im:
             im = im.convert('RGB')
             im.thumbnail((PREVIEW_WIDTH, 10_000), Image.Resampling.LANCZOS)  # large height to resize by width
-            im.save(out_dir / f"{img.stem.split('-', 1)[0]}.webp", quality=90, method=6)
+            im.save(out_dir / f"{img.stem.split('-', 1)[0]}.webp", quality=85, method=6)
 
 
 def export_page_range(pdf: Path, pages: range, out_dir: Path):
