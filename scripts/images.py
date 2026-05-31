@@ -16,11 +16,18 @@ from waifu2x import apply_waifu2x_spec
 PREVIEW_WIDTH = 704
 
 
+def read_image_specs(path: Path) -> dict:
+    config = read_ini(path / 'info.ini')
+    return {k: v for k, v in config.items() if k.startswith('image') and not k.startswith('images')}
+
+
 def do_export(path: Path, verbose: bool, notify):
     assert EXPORT.out_dir
 
-    config = read_ini(path / 'info.ini')
-    specs = {k: v for k, v in config.items() if k.startswith('image') and not k.startswith('images')}
+    specs = read_image_specs(path)
+    if len(specs) == 0:
+        notify("skipped (no image specs in config)")
+        return
 
     notify("applying")
     out_dir = path / EXPORT.out_dir
@@ -81,13 +88,17 @@ def do_export(path: Path, verbose: bool, notify):
 def do_waifu2x(path: Path, notify):
     assert EXPORT.out_dir and WAIFU2X.out_dir
 
-    config = read_ini(path / 'info.ini')
+    specs = read_image_specs(path)
+    if len(specs) == 0:
+        notify("skipped (no image specs in config)")
+        return
 
     src_dir = path / EXPORT.out_dir
     if not src_dir.exists():
         raise ValueError(f"source directory '{src_dir.name}' does not exist")
 
     out_dir = path / WAIFU2X.out_dir
+    config = read_ini(path / 'info.ini')
     waifu2x_spec = config.get('images_waifu2x', '1')
     notify(f"applying (images_waifu2x={waifu2x_spec})")
 
