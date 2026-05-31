@@ -6,6 +6,7 @@ import io
 import math
 from pathlib import Path
 from PIL import Image
+import re
 import statistics
 from tabulate import tabulate
 
@@ -159,10 +160,88 @@ def render_page(page: fitz.Page, dpi: int, dst: Path, verbose: bool):
         print(f"  calculated scale: {scale_x} x {scale_y}")
 
 
+def extract_all_images(doc: fitz.Document, out_dir: Path):
+    xrefs = {}
+    masks = []
+    for xref in range(1, doc.xref_length()):
+        if not doc.xref_is_stream(xref):
+            continue
+
+        obj = doc.xref_object(xref, compressed=False)
+        if "/Subtype /Image" not in obj:
+            continue
+
+        info = doc.extract_image(xref)
+        smask = info.get("smask", 0)
+        xrefs[xref] = smask
+        masks += [smask]
+
+    for smask in masks:
+        if smask in xrefs:
+            del xrefs[smask]
+
+    out_dir.mkdir(exist_ok=True)
+
+    xref_len = len(str(doc.xref_length()))
+    for xref, smask in xrefs.items():
+        render_xref(doc, xref, smask, out_dir / f'{xref:0{xref_len}d}.png')
+
+
+def extract_page_images(doc: fitz.Document, page_num: int, out_dir: Path):
+    page = doc[page_num - 1]
+    images = collect_images(page)
+
+    out_dir.mkdir(exist_ok=True)
+    save_images_report(images, out_dir / 'images.txt')
+
+    xref_len = len(str(max(images, key=lambda i: i[1])[1]))
+    for img in images:
+        render_xref(doc, img[1], img[2], out_dir / f'{img[1]:0{xref_len}d}.png')
+
+
+def strip_page_images(doc: fitz.Document, page_num: int, out_img: Path):
+    page = doc[page_num - 1]
+    images = collect_images(page)
+    for img in images:
+        page.delete_image(img[1])
+
+    dpi = calc_dpi(images)
+    pix = page.get_pixmap(dpi=dpi)
+    pix.save(out_img)
+
+
+def strip_page_bg(doc: fitz.Document, page_num: int, num_fills: int, out_img: Path, dpi: int | None = None):
+    dst = fitz.open()
+    dst.insert_pdf(doc, from_page=page_num - 1, to_page=page_num - 1)
+    page = dst[0]
+
+    xref = page.get_contents()[0]
+    content = dst.xref_stream(xref).decode("latin-1")  # type: ignore
+    content = re.sub(r'\b[fBbsS]\*?\b', 'n', content, count=num_fills)
+    # content = re.sub(r'n\*', 'n', content, count=num_fills)
+    dst.update_stream(xref, content.encode("latin-1"))
+
+    if dpi is None:
+        dpi = calc_dpi(collect_images(page))
+    pix = page.get_pixmap(alpha=True, dpi=dpi)
+    pix.save(out_img)
+
+
+def strip_page_images_and_bg(doc: fitz.Document, page_num: int, num_fills: int, out_img: Path):
+    page = doc[page_num - 1]
+    images = collect_images(page)
+    for img in images:
+        page.delete_image(img[1])
+
+    dpi = calc_dpi(images)
+    strip_page_bg(doc, page_num, num_fills, out_img, dpi)
+
+
 class Args(argparse.Namespace):
-    command : str
-    pdf     : Path
-    page_num: int
+    command  : str
+    pdf      : Path
+    page_num : int
+    num_fills: int
 
 
 if __name__ == '__main__':
@@ -173,12 +252,22 @@ if __name__ == '__main__':
     subparser.add_argument('pdf', type=Path, help="pdf to extract images from")
     subparser.add_argument('page_num', type=int, help="page number of page to extract")
 
-    subparser = subparsers.add_parser('extractall', aliases=['a'])
+    subparser = subparsers.add_parser('extract-all', aliases=['a'])
     subparser.add_argument('pdf', type=Path, help="pdf to extract images from")
 
     subparser = subparsers.add_parser('strip', aliases=['s'])
     subparser.add_argument('pdf', type=Path, help="pdf to delete images from")
+    subparser.add_argument('page_num', type=int, help="page number of page to strip images")
+
+    subparser = subparsers.add_parser('strip-bg', aliases=['g'])
+    subparser.add_argument('pdf', type=Path, help="pdf to delete background from")
+    subparser.add_argument('page_num', type=int, help="page number of page to strip background")
+    subparser.add_argument('num_fills', type=int, default=1, help="number of fills to strip")
+
+    subparser = subparsers.add_parser('strip-both', aliases=['b'])
+    subparser.add_argument('pdf', type=Path, help="pdf to delete both images and background from")
     subparser.add_argument('page_num', type=int, help="page number of page to strip")
+    subparser.add_argument('num_fills', type=int, default=1, help="number of fills to strip")
 
     args = parser.parse_args(namespace=Args())
 
@@ -187,52 +276,22 @@ if __name__ == '__main__':
 
     doc = fitz.open(args.pdf)
 
-    if args.command in ['extractall', 'a']:
+    if args.command in ['extract-all', 'a']:
         out_dir = args.pdf.with_name(f'{args.pdf.name}_all_pages')
-        out_dir.mkdir(exist_ok=True)
+        extract_all_images(doc, out_dir)
 
-        xrefs = {}
-        masks = []
-        for xref in range(1, doc.xref_length()):
-            if not doc.xref_is_stream(xref):
-                continue
+    elif args.command in ['extract', 'e']:
+        out_dir = args.pdf.with_name(f'{args.pdf.name}_page{args.page_num}')
+        extract_page_images(doc, args.page_num, out_dir)
 
-            obj = doc.xref_object(xref, compressed=False)
-            if "/Subtype /Image" not in obj:
-                continue
+    elif args.command in ['strip', 's']:
+        out_img = args.pdf.with_name(f'{args.pdf.name}_page{args.page_num}_no_images.png')
+        strip_page_images(doc, args.page_num, out_img)
 
-            info = doc.extract_image(xref)
-            smask = info.get("smask", 0)
-            xrefs[xref] = smask
-            masks += [smask]
+    elif args.command in ['strip-bg', 'g']:
+        out_img = args.pdf.with_name(f'{args.pdf.name}_page{args.page_num}_no_bg.png')
+        strip_page_bg(doc, args.page_num, args.num_fills, out_img)
 
-        for smask in masks:
-            if smask in xrefs:
-                del xrefs[smask]
-
-        xref_len = len(str(doc.xref_length()))
-        for xref, smask in xrefs.items():
-            render_xref(doc, xref, smask, out_dir / f'{xref:0{xref_len}d}.png')
-
-    else:
-        page = doc[args.page_num - 1]
-        images = collect_images(page)
-
-        if args.command in ['extract', 'e']:
-            out_dir = args.pdf.with_name(f'{args.pdf.name}_page{args.page_num}')
-            out_dir.mkdir(exist_ok=True)
-
-            save_images_report(images, out_dir / 'images.txt')
-
-            xref_len = len(str(max(images, key=lambda i: i[1])[1]))
-
-            for img in images:
-                render_xref(doc, img[1], img[2], out_dir / f'{img[1]:0{xref_len}d}.png')
-
-        elif args.command in ['strip', 's']:
-            for img in images:
-                page.delete_image(img[1])
-
-            dpi = calc_dpi(images)
-            pix = page.get_pixmap(dpi=dpi)
-            pix.save(args.pdf.with_name(f'{args.pdf.name}_page{args.page_num}.png'))
+    elif args.command in ['strip-both', 'b']:
+        out_img = args.pdf.with_name(f'{args.pdf.name}_page{args.page_num}_no_both.png')
+        strip_page_images_and_bg(doc, args.page_num, args.num_fills, out_img)

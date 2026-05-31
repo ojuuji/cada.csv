@@ -120,6 +120,7 @@ def run_waifu2x_dir(in_files: list[Path], out_dir: Path, noise_level: int):
     file = tempfile.NamedTemporaryFile(mode='w', suffix='.txt', delete=False, prefix='waifu2x_', encoding='utf-8')
     file.write('\n'.join(img.as_posix() for img in in_files))
     file.close()
+    out_dir.mkdir()
     subprocess.run([sys.executable, '-m', 'waifu2x.cli', '-i', file.name, '-o', out_dir,
                     '--method', 'noise', '--style', 'art_scan', '--noise-level', str(noise_level)])
     os.unlink(file.name)
