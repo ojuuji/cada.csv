@@ -7,7 +7,7 @@ from PIL import Image
 import re
 import shutil
 
-from common import read_ini, SetAction, SetProcessor, strip_images
+from common import copy_region, read_ini, SetAction, SetProcessor, strip_images
 
 from pdf_utils import calc_dpi, collect_images, extract_page, render_page, render_xref
 
@@ -39,16 +39,24 @@ def do_export(path: Path, verbose: bool, notify):
         pdf = match[1]
         doc = fitz.open(path / pdf)
 
-        match = re.match(r'(?:(\d+)(?:/(2))?)?(?:(:)(-)?(\d+)?(?::(\d+))?)?', match[2])
+        match = re.fullmatch(r'(\d+)?(?:/(\d+(?:,\d+)*))?(?:(:)(-)?(\d+)?(?::(\d+)?)?)?', match[2])
         if match is None:
             raise ValueError(f"invalid image spec: {spec}")
 
         page_num = int(match[1]) if match[1] is not None else None
-        make_half = match[2] is not None
+        make_half = match[2] is not None and match[2] == '2'
         extract = match[3] is None
         exclude_xref = match[4] is not None
         xref = int(match[5]) if match[5] is not None else None
         dpi_forced = int(match[6]) if match[6] is not None else None
+
+        region = None
+        if match[2] is not None and not make_half:
+            region = [int(x) for x in match[2].split(',')]
+            if len(region) % 2 != 0:
+                raise ValueError(f"region {region} length is odd")
+            region = list(zip(region[::2], region[1::2]))
+
         stem = key.split('.')[1] if '.' in key else f'cover{key.removeprefix("image")}'
 
         notify(f"{'extracting' if extract else 'rendering'} {pdf:>20}, page={page_num}, "
@@ -76,6 +84,11 @@ def do_export(path: Path, verbose: bool, notify):
             im = Image.open(img)
             cropped = im.crop((im.size[0] / 2, 0, im.size[0], im.size[1]))
             cropped.save(img)
+        elif region:
+            src = Image.open(img)
+            dst = Image.new("RGBA", src.size, (0, 0, 0, 0))
+            copy_region(src, dst, region)
+            dst.save(img)
 
         if img.suffix == '.png':
             im = Image.open(img)

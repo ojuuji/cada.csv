@@ -6,6 +6,7 @@ from functools import cache
 import inspect
 import os
 from pathlib import Path
+from PIL import Image, ImageDraw
 import re
 import shutil
 import subprocess
@@ -183,6 +184,21 @@ def strip_images(roots: Iterable[os.PathLike]):
             list(executor.map(_strip_images, portions))
     else:
         _strip_images(files)
+
+
+def copy_region(src: Image.Image, dst: Image.Image, points: list[tuple[int, int]]):
+    if len(points) < 2:
+        raise ValueError("at least 2 points are required")
+
+    mask = Image.new('L', src.size, 0)
+    draw = ImageDraw.Draw(mask)
+
+    if len(points) == 2:
+        draw.rectangle(points, fill=255)
+    else:
+        draw.polygon(points, fill=255)
+
+    dst.paste(src, (0, 0), mask)
 
 
 class SetAction(NamedTuple):

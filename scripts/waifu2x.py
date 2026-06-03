@@ -3,12 +3,14 @@
 import argparse
 import os
 from pathlib import Path
-from PIL import Image, ImageDraw
+from PIL import Image
 import re
 import shutil
 import subprocess
 import sys
 import tempfile
+
+from common import copy_region
 
 # waifu2x spec:  <rule>;...
 # where <rule> spec: <noise_level>[:<img>[:x0,y0,x1,y1[,..]]]
@@ -67,21 +69,6 @@ def apply_waifu2x(src: Path, noise_level: int, notify) -> Image.Image:
     temp_path.unlink()
 
     return im
-
-
-def copy_region(src: Image.Image, dst: Image.Image, points: list[tuple[int, int]]):
-    if len(points) < 2:
-        raise ValueError("at least 2 points are required")
-
-    mask = Image.new('L', src.size, 0)
-    draw = ImageDraw.Draw(mask)
-
-    if len(points) == 2:
-        draw.rectangle(points, fill=255)
-    else:
-        draw.polygon(points, fill=255)
-
-    dst.paste(src, (0, 0), mask)
 
 
 def apply_waifu2x_spec(src_files: list[Path], out_dir: Path, spec: str, notify):

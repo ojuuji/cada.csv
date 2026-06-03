@@ -262,12 +262,12 @@ if __name__ == '__main__':
     subparser = subparsers.add_parser('strip-bg', aliases=['g'])
     subparser.add_argument('pdf', type=Path, help="pdf to delete background from")
     subparser.add_argument('page_num', type=int, help="page number of page to strip background")
-    subparser.add_argument('num_fills', type=int, default=1, help="number of fills to strip")
+    subparser.add_argument('num_fills', type=int, nargs='?', default=1, help="number of fills to strip")
 
     subparser = subparsers.add_parser('strip-both', aliases=['b'])
     subparser.add_argument('pdf', type=Path, help="pdf to delete both images and background from")
     subparser.add_argument('page_num', type=int, help="page number of page to strip")
-    subparser.add_argument('num_fills', type=int, default=1, help="number of fills to strip")
+    subparser.add_argument('num_fills', type=int, nargs='?', default=1, help="number of fills to strip")
 
     args = parser.parse_args(namespace=Args())
 
