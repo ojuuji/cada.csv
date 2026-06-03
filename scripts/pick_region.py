@@ -148,6 +148,9 @@ class ImageSelector:
     def image_to_canvas(self, ix: int, iy: int) -> tuple[float, float]:
         return ix * self.scale + self.offset_x, iy * self.scale + self.offset_y
 
+    def image_clamp(self, x: int, y: int) -> tuple[int, int]:
+        return max(0, min(x, self.orig_image.width)), max(0, min(y, self.orig_image.height))
+
     # -- render ----------------------------------------------------------------
 
     def render(self):
@@ -321,10 +324,8 @@ class ImageSelector:
 
         self._clear_sel_rect()
 
-        rx0 = max(0, min(min(ix0, ix1), self.orig_image.width))
-        rx1 = max(0, min(max(ix0, ix1), self.orig_image.width))
-        ry0 = max(0, min(min(iy0, iy1), self.orig_image.height))
-        ry1 = max(0, min(max(iy0, iy1), self.orig_image.height))
+        rx0, ry0 = self.image_clamp(min(ix0, ix1), min(iy0, iy1))
+        rx1, ry1 = self.image_clamp(max(ix0, ix1), max(iy0, iy1))
 
         result = f"{self.stem}:{rx0},{ry0},{rx1},{ry1}"
         self._copy_and_title(result)
@@ -334,6 +335,7 @@ class ImageSelector:
 
     def _poly_click(self, event: tk.Event):
         ix, iy = self.canvas_to_image(event.x, event.y)
+        ix, iy = self.image_clamp(ix, iy)
         if len(self.poly_points) > 2 and self.poly_points[0] == (ix, iy):
             self._poly_close(event)
             return
@@ -370,6 +372,7 @@ class ImageSelector:
         if not self.poly_points:
             return
         x, y = self.canvas_to_image(cx, cy)
+        x, y = self.image_clamp(x, y)
         cx, cy = self.image_to_canvas(x, y)
         lx, ly = self.poly_points[-1]
         lcx, lcy = self.image_to_canvas(lx, ly)
