@@ -24,7 +24,7 @@ def parse_waifu2x_spec(src_files: list[Path], spec: str) -> Waifu2xSpec:
         parts = rule.split(':')
         if len(parts) > 3:
             raise ValueError(f"invalid bom_waifu2x rule: {rule}")
-        if parts[0] not in ['1', '2', '3']:
+        if parts[0] not in ['0', '1', '2', '3']:
             raise ValueError(f"invalid noise level in bom_waifu2x rule: {rule}")
         noise_level = int(parts[0])
 
@@ -93,7 +93,12 @@ def apply_waifu2x_spec(src_files: list[Path], out_dir: Path, spec: str, notify):
             for source_rule in source_rules:
                 source_key = (source_path, source_rule[0])
                 if source_key not in sources:
-                    sources[source_key] = apply_waifu2x(source_path, source_rule[0], notify)
+                    if source_rule[0] == 0:
+                        with Image.open(source_path) as im:
+                            im.load()
+                            sources[source_key] = im
+                    else:
+                        sources[source_key] = apply_waifu2x(source_path, source_rule[0], notify)
                 source = sources[source_key]
                 points = source_rule[1] or [(0, 0), source.size]
                 copy_region(source, target, points)
