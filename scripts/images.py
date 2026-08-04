@@ -7,7 +7,7 @@ from PIL import Image
 import re
 import shutil
 
-from common import copy_region, read_ini, SetAction, SetProcessor, strip_images
+from common import copy_region, lut_trim, read_ini, SetAction, SetProcessor, strip_images
 
 from pdf_utils import calc_dpi, collect_images, extract_page, render_page, render_xref
 
@@ -39,7 +39,7 @@ def do_export(path: Path, verbose: bool, notify):
         pdf = match[1]
         doc = fitz.open(path / pdf)
 
-        match = re.fullmatch(r'(\d+)?(?:/(\d+(?:,\d+)*))?(?:(:)(-)?(\d+)?(?::(\d+)?)?)?', match[2])
+        match = re.fullmatch(r'(\d+)?(?:/(\d+(?:,\d+)*))?(?:(:)(-)?(\d+)?(?::(\d+)?(?::(\d+)?)?)?)?', match[2])
         if match is None:
             raise ValueError(f"invalid image spec: {spec}")
 
@@ -49,6 +49,7 @@ def do_export(path: Path, verbose: bool, notify):
         exclude_xref = match[4] is not None
         xref = int(match[5]) if match[5] is not None else None
         dpi_forced = int(match[6]) if match[6] is not None else None
+        crop_tolerance_pct = int(match[7]) if match[7] is not None else 2
 
         region = None
         if match[2] is not None and not make_half:
@@ -93,7 +94,7 @@ def do_export(path: Path, verbose: bool, notify):
         if img.suffix == '.png':
             im = Image.open(img)
             if im.has_transparency_data:
-                alpha = im.getchannel('A')
+                alpha = im.getchannel('A').point(lut_trim(crop_tolerance_pct))
                 if bbox := alpha.getbbox():
                     im.crop(bbox).save(img)
 
