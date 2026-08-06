@@ -58,7 +58,7 @@ PIECE_NUM_FORMATS = [
     # Old notation of the previous one e.g. 2050JF9050.01
     PieceFormat(r'(2050J[A-Z]\d{4})\.(\d{2})', r'\g<1>00\g<2>'),
     # CC extension, ".ERR" suffix for unknown pieces
-    PieceFormat(r'(20\dR)?J[A-Z]\d{8}\.ERR'),
+    PieceFormat(r'(20\dR)?J[A-Z]\d{8}\.ERR[2-9]?'),
     # Two sets use "JJ60190002.04" for the red piece which is "JJ60190004".
     # Assume they are the same and use canonical format.
     PieceFormat(r'(C61042|C61043)/.*/JJ60190002.04', 'JJ60190004', match_full=True),
