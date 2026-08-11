@@ -193,7 +193,7 @@ select set_num, version, piece_num
 
 PART_NUM_PATTERNS = [
     r'(20\dR)?(?P<part_num>D[A-Z]\d{4})\d{4}',
-    r'(20\dR|2050)?(?P<part_num>J[A-Z]\d{4})(\d{4}(\.ERR)?)?',
+    r'(20\dR|2050)?(?P<part_num>J[A-Z]\d{4})(\d{4}(\.ERR\d?)?)?',
     r'20\dR\w{10}',
     r'304\d{3}R\d{10}',
     r'4\d{2}AR\w{10}',
