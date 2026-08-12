@@ -71,6 +71,9 @@ PIECE_NUM_FORMATS = [
     PieceFormat(r'(.+)/(.+)/204R\1\d{4}', match_full=True),
     # Similar to the above, just without first three digits (maybe by mistake)
     PieceFormat(r'(C71008)/(.+)/R\1\d{4}', match_full=True),
+    # Likely old notation for the pieces exclusive for the sets i.e. these also
+    # include set num e.g. 06.02.00C51061.01.
+    PieceFormat(r'(.+)/(.+)/06\.02\.00\1\.\d{2}', match_full=True),
     # Exceptions for the above
     PieceFormat(r'204RC000\d{6}'),
     # Pieces in sets for 3+ yo
