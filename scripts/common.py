@@ -89,6 +89,8 @@ PIECE_NUM_FORMATS = [
     PieceFormat(r'C81053/.*/206R0000040039', match_full=True),
     # Rope
     PieceFormat(r'C51034/1/06\.10\.01\.000050', match_full=True),
+    # Wheel Cover
+    PieceFormat(r'C61020/1/05\.02\.0JM9065\.01', match_full=True),
     # Rope
     PieceFormat(r'C66013/.*/406AR0000000036', match_full=True),
     # Rope
