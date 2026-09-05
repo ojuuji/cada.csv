@@ -7,8 +7,17 @@ from typing import Any
 
 from common import read_ini
 
+Set = Path
 SetVersion = tuple[Path, dict[str, Any]]
 SetInventory = tuple[Path, list[str]]
+
+
+@cache
+def find_sets() -> list[Set]:
+    res = []
+    for ini in Path(__file__).parent.parent.glob('sets/C*/info.ini'):
+        res.append(ini.parent)
+    return res
 
 
 @cache
@@ -30,12 +39,30 @@ def find_set_inventories() -> list[SetInventory]:
 
 
 def pytest_generate_tests(metafunc):
+    if 'set' in metafunc.fixturenames:
+        sets = find_sets()
+        metafunc.parametrize('set', sets, ids=[f'{d.name}' for d in sets])
     if 'set_ver' in metafunc.fixturenames:
         set_versions = find_set_versions()
         metafunc.parametrize('set_ver', set_versions, ids=[f'{d.parent.name}/{d.name}' for d, _ in set_versions])
     if 'set_inv' in metafunc.fixturenames:
         set_inventories = find_set_inventories()
         metafunc.parametrize('set_inv', set_inventories, ids=[f'{d.parent.name}/{d.name}' for d, _ in set_inventories])
+
+
+def test_set_configs_are_sorted(set: Set):
+    ini = set / 'info.ini'
+    actual = ini.read_text(encoding='utf-8')
+    expected = '\n'.join(sorted(actual.splitlines(), key=lambda s: s.split('=')[0].casefold())) + '\n'
+    assert actual == expected
+
+
+def test_set_ver_configs_are_sorted(set_ver: SetVersion):
+    path, _ = set_ver
+    ini = path / 'info.ini'
+    actual = ini.read_text(encoding='utf-8')
+    expected = '\n'.join(sorted(actual.splitlines(), key=lambda s: s.split('=')[0].casefold())) + '\n'
+    assert actual == expected
 
 
 def test_uses_valid_sku_format(set_ver: SetVersion):
