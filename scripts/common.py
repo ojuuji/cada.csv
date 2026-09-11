@@ -71,6 +71,8 @@ PIECE_NUM_FORMATS = [
     PieceFormat(r'(.+)/(.+)/204R\1\d{4}', match_full=True),
     # Similar to the above, just without first three digits (maybe by mistake)
     PieceFormat(r'(C71008)/(.+)/R\1\d{4}', match_full=True),
+    # Again with the set num in the piece num but 401AR prefix. Cardboard cards.
+    PieceFormat(r'(C66022)/1/401AR\1\d{4}', match_full=True),
     # Likely old notation for the pieces exclusive for the sets i.e. these also
     # include set num e.g. 06.02.00C51061.01.
     PieceFormat(r'(.+)/(.+)/06\.02\.00\1\.\d{2}', match_full=True),
@@ -96,9 +98,7 @@ PIECE_NUM_FORMATS = [
     # Wheel Cover
     PieceFormat(r'C61020/1/05\.02\.0JM9065\.01', match_full=True),
     # Rope
-    PieceFormat(r'C66013/.*/406AR0000000036', match_full=True),
-    # Rope
-    PieceFormat(r'C66014/.*/406AR0000000064', match_full=True),
+    PieceFormat(r'406AR00000000\d\d'),
     # Some fabric
     PieceFormat(r'C67002/.*/414AR0000000004', match_full=True),
     PieceFormat(r'C67001/.*/414AR0000000005', match_full=True),
