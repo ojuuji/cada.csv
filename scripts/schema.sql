@@ -43,10 +43,20 @@ create view canonical_piece_images as
 create view pieces as
 with
     scored as (
-        select *
+        select i.*
             -- for exported consider only 25%+ larger w and h on avg, (1/1.25)^2=0.64
-             , width * height * case when type = 'exported' then 0.64 else 1 end score
-          from canonical_piece_images
+            -- and halve the score of images coming from a bad quality source
+             , width * height
+             * iif(type = 'exported', 0.64, 1)
+             * iif(r.quality like '%:bad', 0.5, 1) score
+          from canonical_piece_images i
+          left join set_versions sv
+            on i.set_num = sv.set_num
+           and i.version = sv.version
+          left join set_version_refs r
+            on sv.set_num = r.set_num
+           and sv.version = r.version
+           and sv.bom_file = r.file
     ),
     max_scores as (
         select piece_num
@@ -189,9 +199,9 @@ with
             row_number() over (
                 partition by set_num
                 order by
-                    case when version like 'X%' then 0 else 1 end,  -- prefer X<N> over <N>
-                    -cast(ltrim(version, 'X') as integer),          -- then highest version number
-                    priority                                        -- then highest priority within version
+                    iif(version like 'X%', 0, 1),           -- prefer X<N> over <N>
+                    -cast(ltrim(version, 'X') as integer),  -- then highest version number
+                    priority                                -- then highest priority within version
             ) rn
         from
             set_images

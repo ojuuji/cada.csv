@@ -46,19 +46,21 @@ class RefModel(IniModel):
             if 'from' in data:
                 raise ValueError("field 'from' must be omitted for N{16}.pdf files")
             data['from'] = 'cn.doubleeagle-group.com'
-            if 'quality' in data:
+            if 'quality' not in data:
+                data['quality'] = 'digital'
+            elif data['quality'] != 'digital:bad':
                 raise ValueError("field 'quality' must be omitted for N{16}.pdf files")
-            data['quality'] = 'digital'
         elif data.get('from', '') == 'gdrive:official':
-            if 'quality' in data:
+            if 'quality' not in data:
+                data['quality'] = 'digital'
+            elif data['quality'] != 'digital:bad':
                 raise ValueError("field 'quality' must be omitted for gdrive:official files")
-            data['quality'] = 'digital'
         return data
 
     @field_validator('quality')
     @classmethod
     def verify_quality(cls, value: Any):
-        if value not in ['digital', 'photo', 'scan']:
+        if value not in ['digital', 'digital:bad', 'photo', 'scan']:
             raise ValueError(f"invalid 'quality' field value: {repr(value)}")
         return value
 
