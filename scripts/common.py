@@ -86,6 +86,8 @@ PIECE_NUM_FORMATS = [
     # Optical sight
     PieceFormat(r'(C61009|C81053)/.*/205R00GS120001', match_full=True),
     # Cat's arm
+    PieceFormat(r'C59061/.*/205RC000340001', match_full=True),
+    # Cat's arm
     PieceFormat(r'C59062/.*/205RC000350001', match_full=True),
     # Nerf darts
     PieceFormat(r'C81053/.*/206R0000040039', match_full=True),
@@ -95,7 +97,7 @@ PIECE_NUM_FORMATS = [
     PieceFormat(r'C51034/1/06\.10\.01\.000050', match_full=True),
     # Rope
     PieceFormat(r'C52013/4/06\.10\.01\.000039', match_full=True),
-    # Wheel Cover
+    # Wheel cover
     PieceFormat(r'C61020/1/05\.02\.0JM9065\.01', match_full=True),
     # Rope
     PieceFormat(r'406AR00000000\d\d'),

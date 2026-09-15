@@ -45,7 +45,7 @@ with
     scored as (
         select i.*
             -- for exported consider only 25%+ larger w and h on avg, (1/1.25)^2=0.64
-            -- and halve the score of images coming from a bad quality source
+            -- and halve the score of images relatively bad for their resolution
              , width * height
              * iif(type = 'exported', 0.64, 1)
              * iif(r.quality like '%:bad', 0.5, 1) score
