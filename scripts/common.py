@@ -84,7 +84,7 @@ PIECE_NUM_FORMATS = [
     # Belt
     PieceFormat(r'(C61009|C81021|C81022|C81052|C81053|C81054)/.*/414AR000M820001', match_full=True),
     # The same belt, old notation
-    PieceFormat(r'C61009/1/03\.99\.00M82\.01', '414AR000M820001', match_full=True),
+    PieceFormat(r'(C61009|C61010)/1/03\.99\.00M82\.01', '414AR000M820001', match_full=True),
     # Optical sight
     PieceFormat(r'(C61009|C81053)/.*/205R00GS120001', match_full=True),
     # Cat's arm
@@ -93,6 +93,8 @@ PIECE_NUM_FORMATS = [
     PieceFormat(r'C59062/.*/205RC000350001', match_full=True),
     # Nerf darts
     PieceFormat(r'C81053/.*/206R0000040039', match_full=True),
+    # Nerf darts, old notation?
+    PieceFormat(r'C61010/.*/01\.04\.04\.0055', match_full=True),
     # Rope
     PieceFormat(r'C51013/1/06\.10\.01\.000036', match_full=True),
     # Rope
@@ -100,7 +102,7 @@ PIECE_NUM_FORMATS = [
     # Rope
     PieceFormat(r'C52013/4/06\.10\.01\.000039', match_full=True),
     # Optical sight
-    PieceFormat(r'C61009/1/03\.99\.00GS12\.03', match_full=True),
+    PieceFormat(r'(C61009|C61010)/.*/03\.99\.00GS12\.03', match_full=True),
     # Wheel cover
     PieceFormat(r'C61020/1/05\.02\.0JM9065\.01', match_full=True),
     # Rope

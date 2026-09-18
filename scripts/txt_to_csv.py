@@ -48,6 +48,7 @@ def parse_txt(txt: Path) -> tuple[str, int, int]:
         unique += 1
 
         exceptions = [
+            r'01\.04\.04\.0055',
             r'03\.99\.00GS12.03',
             r'03\.99\.00M82.01',
             r'05\.02\.0JM9065.01',
