@@ -84,7 +84,7 @@ PIECE_NUM_FORMATS = [
     # Belt
     PieceFormat(r'(C61009|C81021|C81022|C81052|C81053|C81054)/.*/414AR000M820001', match_full=True),
     # The same belt, old notation
-    PieceFormat(r'(C61009|C61010)/1/03\.99\.00M82\.01', '414AR000M820001', match_full=True),
+    PieceFormat(r'(C61009|C61010)/.*/03\.99\.00M82\.01', '414AR000M820001', match_full=True),
     # Optical sight
     PieceFormat(r'(C61009|C81053)/.*/205R00GS120001', match_full=True),
     # Cat's arm
