@@ -103,6 +103,8 @@ PIECE_NUM_FORMATS = [
     PieceFormat(r'C52013/4/06\.10\.01\.000039', match_full=True),
     # Optical sight
     PieceFormat(r'(C61009|C61010)/.*/03\.99\.00GS12\.03', match_full=True),
+    # Wheel
+    PieceFormat(r'C61018/X1/05\.02\.0JM3048\.01', match_full=True),
     # Wheel cover
     PieceFormat(r'C61020/1/05\.02\.0JM9065\.01', match_full=True),
     # Rope
