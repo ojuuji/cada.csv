@@ -199,13 +199,14 @@ def extract_page_images(doc: fitz.Document, page_num: int, out_dir: Path):
         render_xref(doc, img[1], img[2], out_dir / f'{img[1]:0{xref_len}d}.png')
 
 
-def strip_page_images(doc: fitz.Document, page_num: int, out_img: Path):
+def strip_page_images(doc: fitz.Document, page_num: int, out_img: Path, dpi: int | None = None):
     page = doc[page_num - 1]
     images = collect_images(page)
     for img in images:
         page.delete_image(img[1])
 
-    dpi = calc_dpi(images)
+    if dpi is None:
+        dpi = calc_dpi(images)
     pix = page.get_pixmap(dpi=dpi)
     pix.save(out_img)
 
@@ -238,6 +239,7 @@ class Args(argparse.Namespace):
     pdf      : Path
     page_num : int
     num_fills: int
+    dpi      : int | None
 
 
 if __name__ == '__main__':
@@ -254,16 +256,19 @@ if __name__ == '__main__':
     subparser = subparsers.add_parser('strip', aliases=['s'])
     subparser.add_argument('pdf', type=Path, help="pdf to delete images from")
     subparser.add_argument('page_num', type=int, help="page number of page to strip images")
+    subparser.add_argument('dpi', type=int, nargs='?', help="output DPI")
 
     subparser = subparsers.add_parser('strip-bg', aliases=['g'])
     subparser.add_argument('pdf', type=Path, help="pdf to delete background from")
     subparser.add_argument('page_num', type=int, help="page number of page to strip background")
     subparser.add_argument('num_fills', type=int, nargs='?', default=1, help="number of fills to strip")
+    subparser.add_argument('dpi', type=int, nargs='?', help="output DPI")
 
     subparser = subparsers.add_parser('strip-both', aliases=['b'])
     subparser.add_argument('pdf', type=Path, help="pdf to delete both images and background from")
     subparser.add_argument('page_num', type=int, help="page number of page to strip")
     subparser.add_argument('num_fills', type=int, nargs='?', default=1, help="number of fills to strip")
+    subparser.add_argument('dpi', type=int, nargs='?', help="output DPI")
 
     args = parser.parse_args(namespace=Args())
 
@@ -282,12 +287,12 @@ if __name__ == '__main__':
 
     elif args.command in ['strip', 's']:
         out_img = args.pdf.with_name(f'{args.pdf.name}_page{args.page_num}_no_images.png')
-        strip_page_images(doc, args.page_num, out_img)
+        strip_page_images(doc, args.page_num, out_img, args.dpi)
 
     elif args.command in ['strip-bg', 'g']:
         out_img = args.pdf.with_name(f'{args.pdf.name}_page{args.page_num}_no_bg.png')
-        strip_page(doc, args.page_num, args.num_fills, False, out_img)
+        strip_page(doc, args.page_num, args.num_fills, False, out_img, args.dpi)
 
     elif args.command in ['strip-both', 'b']:
         out_img = args.pdf.with_name(f'{args.pdf.name}_page{args.page_num}_no_both.png')
-        strip_page(doc, args.page_num, args.num_fills, True, out_img)
+        strip_page(doc, args.page_num, args.num_fills, True, out_img, args.dpi)
