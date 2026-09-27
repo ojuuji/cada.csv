@@ -210,7 +210,7 @@ def strip_page_images(doc: fitz.Document, page_num: int, out_img: Path):
     pix.save(out_img)
 
 
-def strip_page_bg(doc: fitz.Document, page_num: int, num_fills: int, out_img: Path, dpi: int | None = None):
+def strip_page(doc: fitz.Document, page_num: int, num_fills: int, strip_images, out_img: Path, dpi: int | None = None):
     dst = fitz.open()
     dst.insert_pdf(doc, from_page=page_num - 1, to_page=page_num - 1)
     page = dst[0]
@@ -221,20 +221,16 @@ def strip_page_bg(doc: fitz.Document, page_num: int, num_fills: int, out_img: Pa
     # content = re.sub(r'n\*', 'n', content, count=num_fills)
     dst.update_stream(xref, content.encode("latin-1"))
 
+    images = collect_images(page)
     if dpi is None:
-        dpi = calc_dpi(collect_images(page))
+        dpi = calc_dpi(images)
+
+    if strip_images:
+        for img in images:
+            page.delete_image(img[1])
+
     pix = page.get_pixmap(alpha=True, dpi=dpi)
     pix.save(out_img)
-
-
-def strip_page_images_and_bg(doc: fitz.Document, page_num: int, num_fills: int, out_img: Path):
-    page = doc[page_num - 1]
-    images = collect_images(page)
-    for img in images:
-        page.delete_image(img[1])
-
-    dpi = calc_dpi(images)
-    strip_page_bg(doc, page_num, num_fills, out_img, dpi)
 
 
 class Args(argparse.Namespace):
@@ -290,8 +286,8 @@ if __name__ == '__main__':
 
     elif args.command in ['strip-bg', 'g']:
         out_img = args.pdf.with_name(f'{args.pdf.name}_page{args.page_num}_no_bg.png')
-        strip_page_bg(doc, args.page_num, args.num_fills, out_img)
+        strip_page(doc, args.page_num, args.num_fills, False, out_img)
 
     elif args.command in ['strip-both', 'b']:
         out_img = args.pdf.with_name(f'{args.pdf.name}_page{args.page_num}_no_both.png')
-        strip_page_images_and_bg(doc, args.page_num, args.num_fills, out_img)
+        strip_page(doc, args.page_num, args.num_fills, True, out_img)
