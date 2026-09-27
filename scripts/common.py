@@ -51,6 +51,8 @@ PIECE_NUM_FORMATS = [
     # Left/right panels used the same part num with different "color" part and
     # sometimes L/R letters, e.g. JX4045L0019/JX4045R0020. Remove these letters.
     PieceFormat(r'(JX\d{4})[LR](\d{4})', r'\g<1>\g<2>'),
+    # Same, old notation
+    PieceFormat(r'(JX\d{4})[LR]\.(\d{2})', r'\g<1>00\g<2>'),
     # Prints, patterns
     PieceFormat(r'20[234568]RJ[A-Z]\d{8}'),
     # Maybe same as above
