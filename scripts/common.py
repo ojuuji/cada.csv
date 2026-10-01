@@ -115,6 +115,9 @@ PIECE_NUM_FORMATS = [
     PieceFormat(r'C67002/.*/414AR0000000004', match_full=True),
     PieceFormat(r'C67001/.*/414AR0000000005', match_full=True),
     PieceFormat(r'C67004/.*/414AR000000000[678]', match_full=True),
+    PieceFormat(r'C67007/.*/414AR0000000003', match_full=True),
+    # Fabric
+    PieceFormat(r'(C67007)/.*/407AR\1[0]001', match_full=True),
     # Spring from the shock absorber
     PieceFormat(r'C61048/.*/304001R0000000072', match_full=True),
     # Axle for train wheels
