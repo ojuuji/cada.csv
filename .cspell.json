@@ -35,6 +35,7 @@
     "linalg",
     "magick",
     "metafunc",
+    "nobg",
     "noscript",
     "pagefind",
     "pixmap",

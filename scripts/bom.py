@@ -9,7 +9,7 @@ import shutil
 
 from common import get_bom, read_ini, SetAction, SetProcessor, strip_images
 
-from pdf_utils import calc_dpi, collect_images, extract_page, render_page, save_images_report
+from pdf_utils import calc_dpi, collect_images, extract_page, render_page, save_images_report, strip_page
 
 from waifu2x import apply_waifu2x_spec
 
@@ -173,12 +173,36 @@ def do_all(run_other):
     run_other('finish')
 
 
+def do_nobg(path: Path, verbose: bool, notify):
+    assert NOBG.out_dir
+
+    config = read_ini(path / 'info.ini')
+    bom = get_bom(config)
+    if bom is None:
+        notify("skipped (bom=n/a)")
+        return
+    if config.get('pieces_extracted', '0') == 'n/a' or '1' == config.get('bom_force_export', '0'):
+        notify("skipped (no separate piece images)")
+        return
+    notify("applying")
+
+    doc = fitz.open(path / bom.pdf)
+    out_dir = path / NOBG.out_dir
+    out_dir.mkdir()
+
+    page_digits = len(str(bom.pages[-1]))
+
+    for page_num in bom.pages:
+        strip_page(doc, page_num, 1, True, out_dir / f'p{page_num:0{page_digits}d}.png')
+
+
 EXPORT = SetAction('export', 'bom-original', do_export, "export original BOM pages", aliases=['e'])
 WAIFU2X = SetAction('waifu2x', 'bom-waifu2x', do_waifu2x, "apply waifu2x to images", aliases=['w'])
 PREVIEW = SetAction('preview', 'bom-preview', do_preview, "create preview images", aliases=['v'])
 FINISH = SetAction('finish', 'bom', do_finish, "copy images to final directory, create bom.csv", aliases=['f'])
 ALL = SetAction('all', None, do_all, "run 'export' -> 'waifu2x' -> 'preview' -> 'finish'")
+NOBG = SetAction('nobg', 'bom-nobg', do_nobg, "export BOM pages without background", aliases=['b'])
 
 
 if __name__ == '__main__':
-    SetProcessor.main("extract piece images", [EXPORT, WAIFU2X, PREVIEW, FINISH, ALL])
+    SetProcessor.main("extract piece images", [EXPORT, WAIFU2X, PREVIEW, FINISH, ALL, NOBG])
