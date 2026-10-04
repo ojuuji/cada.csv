@@ -93,6 +93,8 @@ PIECE_NUM_FORMATS = [
     PieceFormat(r'C59061/.*/205RC000340001', match_full=True),
     # Cat's arm
     PieceFormat(r'C59062/.*/205RC000350001', match_full=True),
+    # Some piece with USB
+    PieceFormat(r'(C66020)/.*/205R\1[0]001', match_full=True),
     # Nerf darts
     PieceFormat(r'C81053/.*/206R0000040039', match_full=True),
     # Nerf darts, old notation?
