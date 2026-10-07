@@ -5,7 +5,7 @@ import fitz
 import io
 import math
 from pathlib import Path
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFont
 import re
 import statistics
 from tabulate import tabulate
@@ -234,6 +234,38 @@ def strip_page(doc: fitz.Document, page_num: int, num_fills: int, strip_images, 
     pix.save(out_img)
 
 
+def render_annotated(doc: fitz.Document, page_num: int, out_img: Path, dpi: int | None = None):
+    page = doc[page_num - 1]
+    images = collect_images(page)
+    if dpi is None:
+        dpi = calc_dpi(images)
+
+    pix = page.get_pixmap(dpi=dpi)
+    canvas = Image.frombytes("RGB", (pix.width, pix.height), pix.samples)
+    draw = ImageDraw.Draw(canvas)
+    font = ImageFont.load_default(size=max(10, dpi // 10))
+    scale = dpi / 72
+    color = (255, 0, 0)
+
+    for img in images:
+        xref = img[1]
+        for rect in page.get_image_rects(xref):
+            box = [rect.x0 * scale, rect.y0 * scale, rect.x1 * scale, rect.y1 * scale]
+            draw.rectangle(box, outline=color, width=2)
+
+            label = str(xref)
+            left, top, right, bottom = draw.textbbox((0, 0), label, font=font)
+            w, h = right - left, bottom - top
+            x = box[0] + 2
+            y = box[1] - h - 4
+            if y < 0:
+                y = box[1] + 2
+            draw.rectangle([x - 2, y - 2, x + w + 2, y + h + 2], fill=(255, 255, 255), outline=color)
+            draw.text((x - left, y - top), label, fill=color, font=font)
+
+    canvas.save(out_img)
+
+
 class Args(argparse.Namespace):
     command  : str
     pdf      : Path
@@ -270,6 +302,11 @@ if __name__ == '__main__':
     subparser.add_argument('num_fills', type=int, nargs='?', default=1, help="number of fills to strip")
     subparser.add_argument('dpi', type=int, nargs='?', help="output DPI")
 
+    subparser = subparsers.add_parser('annotate', aliases=['t'])
+    subparser.add_argument('pdf', type=Path, help="pdf to annotate images from")
+    subparser.add_argument('page_num', type=int, help="page number of page to annotate")
+    subparser.add_argument('dpi', type=int, nargs='?', help="output DPI")
+
     args = parser.parse_args(namespace=Args())
 
     if not args.pdf.is_file():
@@ -296,3 +333,7 @@ if __name__ == '__main__':
     elif args.command in ['strip-both', 'b']:
         out_img = args.pdf.with_name(f'{args.pdf.name}_page{args.page_num}_no_both.png')
         strip_page(doc, args.page_num, args.num_fills, True, out_img, args.dpi)
+
+    elif args.command in ['annotate', 't']:
+        out_img = args.pdf.with_name(f'{args.pdf.name}_page{args.page_num}_annotated.png')
+        render_annotated(doc, args.page_num, out_img, args.dpi)
