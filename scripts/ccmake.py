@@ -60,7 +60,7 @@ class RefModel(IniModel):
     @field_validator('quality')
     @classmethod
     def verify_quality(cls, value: Any):
-        if value not in ['digital', 'digital:bad', 'photo', 'scan']:
+        if value not in ['digital', 'digital:bad', 'photo', 'scan', 'screenshot']:
             raise ValueError(f"invalid 'quality' field value: {repr(value)}")
         return value
 

@@ -46,10 +46,11 @@ with
         select i.*
             -- for exported consider only 25%+ larger w and h on avg, (1/1.25)^2=0.64
             -- and halve the score of images relatively bad for their resolution
-            -- and make scans and then photos a last resort
+            -- and make screenshots → scans → photos a last resort
              , width * height
              * iif(type = 'exported', 0.64, 1)
              * iif(r.quality like '%:bad', 0.5, 1)
+             * iif(r.quality like 'screenshot%', 0.1, 1)
              * iif(r.quality like 'scan%', 0.01, 1)
              * iif(r.quality like 'photo%', 0.002, 1) score
           from canonical_piece_images i
