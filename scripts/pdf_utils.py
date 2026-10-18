@@ -266,12 +266,51 @@ def render_annotated(doc: fitz.Document, page_num: int, out_img: Path, dpi: int 
     canvas.save(out_img)
 
 
+def group_page_images(images: list[Path]) -> dict[Path, dict[int, Path]]:
+    groups: dict[Path, dict[int, Path]] = {}
+    for img in images:
+        m = re.fullmatch(r'(?:(?P<prefix>.+)-)?(?P<num>\d+)', img.stem)
+        if not m:
+            raise ValueError(f"unexpected image name: {img.as_posix()}")
+        num = int(m['num'])
+        if num < 1:
+            raise ValueError(f"page number must be positive: {img.as_posix()}")
+
+        name = f"{img.parent.name}-{m['prefix']}" if m['prefix'] else img.parent.name
+        pages = groups.setdefault(img.parent.with_name(f'{name}.pdf'), {})
+        if num in pages:
+            raise ValueError(f"duplicate page {num}: {pages[num].as_posix()} and {img.as_posix()}")
+        pages[num] = img
+
+    return groups
+
+
+def image_page_size(img_path: Path, dpi: int) -> tuple[float, float]:
+    with Image.open(img_path) as img:
+        return img.width * 72 / dpi, img.height * 72 / dpi
+
+
+def make_pdf(pages: dict[int, Path], pdf: Path, dpi: int):
+    sizes = {num: image_page_size(img, dpi) for num, img in pages.items()}
+    width, height = sizes[min(sizes)]
+
+    doc = fitz.open()
+    for num in range(1, max(pages) + 1):
+        if num in pages:
+            width, height = sizes[num]
+        page = doc.new_page(width=width, height=height)
+        if num in pages:
+            page.insert_image(page.rect, filename=pages[num])
+    doc.save(pdf, garbage=3, deflate=True)
+
+
 class Args(argparse.Namespace):
     command  : str
     pdf      : Path
     page_num : int
     num_fills: int
     dpi      : int | None
+    images   : list[Path]
 
 
 if __name__ == '__main__':
@@ -307,7 +346,20 @@ if __name__ == '__main__':
     subparser.add_argument('page_num', type=int, help="page number of page to annotate")
     subparser.add_argument('dpi', type=int, nargs='?', help="output DPI")
 
+    subparser = subparsers.add_parser('make-pdf', aliases=['m'])
+    subparser.add_argument('dpi', type=int, help="images DPI")
+    subparser.add_argument('images', type=Path, nargs='+', help="images named '[<prefix>-]<num>.<ext>'")
+
     args = parser.parse_args(namespace=Args())
+
+    if args.command in ['make-pdf', 'm']:
+        for img in args.images:
+            if not img.is_file():
+                parser.error(f"not a file: {img.as_posix()}")
+        assert args.dpi is not None
+        for pdf, pages in group_page_images(args.images).items():
+            make_pdf(pages, pdf, args.dpi)
+        parser.exit()
 
     if not args.pdf.is_file():
         parser.error(f"not a file: {args.pdf.as_posix()}")
