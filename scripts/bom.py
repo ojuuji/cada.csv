@@ -29,11 +29,17 @@ def render_bom(doc: fitz.Document, pages: range, dpi: int, clip: tuple | None, b
             cropped.save(png)
 
 
-def extract_bom(doc: fitz.Document, pages: range, bom: Path):
+def extract_bom(doc: fitz.Document, pages: range, clip: tuple | None, bom: Path):
     page_digits = len(str(pages[-1]))
 
     for page_num in pages:
-        extract_page(doc, page_num, bom / f'p{page_num:0{page_digits}d}-ext')
+        if clip is None:
+            extract_page(doc, page_num, bom / f'p{page_num:0{page_digits}d}-ext')
+        else:
+            png = extract_page(doc, page_num, bom / f'p{page_num:0{page_digits}d}-ext', True)
+            img = Image.open(png)
+            cropped = img.crop(clip)
+            cropped.save(png)
 
 
 def do_export(path: Path, verbose: bool, notify):
@@ -51,7 +57,7 @@ def do_export(path: Path, verbose: bool, notify):
     bom_dir = path / EXPORT.out_dir
 
     if config.get('pieces_extracted', '0') == 'n/a' and '1' != config.get('bom_force_export', '0'):
-        extract_bom(doc, bom.pages, bom_dir)
+        extract_bom(doc, bom.pages, bom.clip, bom_dir)
     else:
         dpi = bom.dpi_forced or calc_dpi(images)
         render_bom(doc, bom.pages, dpi, bom.clip, bom_dir, verbose)
