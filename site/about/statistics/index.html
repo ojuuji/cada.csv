@@ -6,24 +6,24 @@ nav_order: 25
 
 <dl style="grid-template: auto / 12rem 1fr">
   <dt>Sets</dt>
-  <dd>{{ site.data.stats.num_sets }}</dd>
+  <dd>{{ site.data.meta.num_sets }}</dd>
   <dt>Set Versions</dt>
-  <dd>{{ site.data.stats.num_set_versions }}</dd>
+  <dd>{{ site.data.meta.num_set_versions }}</dd>
   <dt>Inventories</dt>
-  <dd>{{ site.data.stats.num_inventories }} ({{ site.data.stats.num_inventories | times: 100.0 | divided_by: site.data.stats.num_set_versions | round: 1 }}%)</dd>
+  <dd>{{ site.data.meta.num_inventories }} ({{ site.data.meta.num_inventories | times: 100.0 | divided_by: site.data.meta.num_set_versions | round: 1 }}%)</dd>
   <dt>Parts</dt>
-  <dd>{{ site.data.stats.num_parts }}</dd>
+  <dd>{{ site.data.meta.num_parts }}</dd>
   <dt>Pieces</dt>
-  <dd>{{ site.data.stats.num_pieces }}</dd>
+  <dd>{{ site.data.meta.num_pieces }}</dd>
   <dt>Largest Set</dt>
-  {%- assign largest_set = site.data.stats.largest_set %}
+  {%- assign largest_set = site.data.meta.largest_set %}
   <dd><a href="/sets/{{ largest_set.set_num }}/{{ largest_set.version }}/">{{ largest_set.set_num }}/{{ largest_set.version }}</a> ({{ largest_set.num_pieces }} pieces)</dd>
   <dt>Smallest Set</dt>
-  {%- assign smallest_set = site.data.stats.smallest_set %}
+  {%- assign smallest_set = site.data.meta.smallest_set %}
   <dd><a href="/sets/{{ smallest_set.set_num }}/{{ smallest_set.version }}/">{{ smallest_set.set_num }}/{{ smallest_set.version }}</a> ({{ smallest_set.num_pieces }} pieces)</dd>
   <dt>Max BOM Pages</dt>
-  {%- assign bom_pages_max = site.data.stats.bom_pages_max %}
+  {%- assign bom_pages_max = site.data.meta.bom_pages_max %}
   <dd><a href="/sets/{{ bom_pages_max.set_num }}/{{ bom_pages_max.version }}/">{{ bom_pages_max.set_num }}/{{ bom_pages_max.version }}</a> ({{ bom_pages_max.num_pages }} pages)</dd>
   <dt>Longest Piece Num</dt>
-  <dd><a href="/pieces/{{ site.data.stats.longest_piece_num }}/">{{ site.data.stats.longest_piece_num }}</a></dd>
+  <dd><a href="/pieces/{{ site.data.meta.longest_piece_num }}/">{{ site.data.meta.longest_piece_num }}</a></dd>
 </dl>

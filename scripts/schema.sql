@@ -557,7 +557,7 @@ using
     (part_num)
 ;
 
-create view stats_json as
+create view meta_json as
 with
     inventories_grouped as (
         select
@@ -649,6 +649,7 @@ with
     )
  select
     json_object(
+        'cdn_url'          , (select cdn_url from config),
         'num_sets'         , (select count(*) from sets),
         'num_set_versions' , (select count(*) from set_versions),
         'num_inventories'  , (select count(*) from inventories_grouped),
