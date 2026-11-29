@@ -26,12 +26,12 @@ The manual SKU is an unique number at the back cover of every paper manual. It i
 
 Part is an abstract idea of a piece. For example, "Plate 1x2" is a part.
 
-Piece is an actual implementation of a part, existing in a real world. For example, "Yellow Plate 1x2" is a piece, assuming it was used at least once in a real set.
+Piece is an actual implementation of a part, existing in a real world. For example, "Yellow Plate 1x2" is a piece (assuming it was used at least once in a real set).
 
 ## Set Number
 
 Unique identifier of the set in form `C<NNNNN>` i.e. letter "C" followed by 5 digits, for example, [C71008]({% link sets/C71008/index.html %}).
 
-Set numbers on the physical boxes have letter "W" at the end e.g. "C71008W". The same scheme is often used on the Internet. Overall, there is no consistency regarding the set number scheme both globally and even on the official {%ca%} sites.
+{%ca%} releases many sets in two variants: with Chinese on the box (example: <a href="{{ site.data.meta.cdn_url }}/site/about/glossary/box2.webp">C66017</a>), and with English (example: <a href="{{ site.data.meta.cdn_url }}/site/about/glossary/box.webp">C66017W</a>). The latter in this case uses the set num ending with "W" ("C66017W") while the former uses plain set num ("C66017").
 
-On {%cc%} the set numbers are always used without "W" letter at the end.
+The "W" suffix therefore denotes the distribution variant (possibly an abbreviation for "West") and is not part of the base set number. So {%cc%} always lists sets without the trailing "W".
