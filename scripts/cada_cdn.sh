@@ -37,7 +37,7 @@ case "$COMMAND:$DIR" in
 		;;&
 	*:pieces)
 		cd "$(dirname "$SCRIPT_PATH")/../build"
-		[[ -d pieces ]] || Die "local pieces directory does not exist; run 'ccmake.sh piece-images' first"
+		[[ -d pieces ]] || Die "local pieces directory does not exist; run 'ccexport.py piece-images' first"
 		;;&
 	sync:sets*)
 		rclone sync -v {,r2:/cada-cdn/}"$DIR" --include "*/" --include "bom/**" --include "images/**" --include "pieces/*" --delete-excluded $DRY
