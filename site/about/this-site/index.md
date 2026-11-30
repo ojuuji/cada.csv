@@ -28,6 +28,6 @@ For the set titles {%cc%} tries to use the shortest reasonable title that is uni
 
 ## Sets Versioning
 
-Many {%ca%} sets have [multiple versions]({% link about/cada/index.md %}#set-versions). It looks like the only reliable way to formally distinguish them is to refer to the [manual SKUs]({% link about/cada/index.md %}#manual-skus), so {%cc%} bases the set version numbers on the manual indexes in the SKUs.
+Many {%ca%} sets have [multiple versions]({% link about/cada/index.md %}#set-versions). It looks like the only reliable way to formally distinguish them is to refer to the [manual SKU]({% link about/cada/index.md %}#manual-sku), so {%cc%} bases the set version numbers on the manual indexes in the SKUs.
 
 The manual indexes do not always match the set versions 1-to-1 and can have gaps, so the version numbers are not necessarily sequential. But even considering this, versioning based on the manual SKUs seems better than non-systematically assigning sequential version numbers. Otherwise it would either end up in situations where a higher version represents an older set, or the versions of existing sets would have to be modified when an older manual is added to the pool.

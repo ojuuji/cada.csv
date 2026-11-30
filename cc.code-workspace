@@ -21,6 +21,7 @@
 			".pytest_cache": true,
 			".ruff_cache": true,
 			"_site": true,
+			"build": true,
 			"node_modules": true,
 			"site": true
 		},

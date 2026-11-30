@@ -26,7 +26,7 @@ Also, even when a set has a title in English on the box, the official site may u
 
 Because of all this, {%cc%} uses [its own English set titles]({% link about/this-site/index.md %}#set-titles).
 
-## Manual SKUs
+## Manual SKU
 
 The manual SKU is a unique number on the back cover of every paper manual. It is the key point in the [sets versioning]({% link about/this-site/index.md %}#sets-versioning) used by {%cc%}.
 
