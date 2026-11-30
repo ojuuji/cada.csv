@@ -1,10 +1,10 @@
-name: Deploy Jekyll site to Pages
+name: Build and deploy Jekyll site to Pages
 
 on:
   workflow_dispatch:
     inputs:
       deploy:
-        description: "Deploy to GitHub Pages"
+        description: "Deploy to Pages"
         type: boolean
         default: false
 
@@ -29,6 +29,7 @@ jobs:
         with:
           ruby-version: "3.4"
           bundler-cache: true
+          working-directory: site
 
       - name: Setup Pages
         id: pages
@@ -36,12 +37,15 @@ jobs:
         uses: actions/configure-pages@v6
 
       - name: Build with Jekyll
+        working-directory: site
         run: bundle exec jekyll build --baseurl "${{ steps.pages.outputs.base_path }}"
         env:
           JEKYLL_ENV: production
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v5
+        with:
+          path: site/_site/
 
   deploy:
     if: inputs.deploy
