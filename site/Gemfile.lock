@@ -152,7 +152,6 @@ PLATFORMS
 
 DEPENDENCIES
   bootstrap (~> 5.3)
-  http_parser.rb (~> 0.6.0)
   jekyll (~> 4.4.1)
   jekyll-github-metadata
   jekyll-include-cache
