@@ -3,12 +3,26 @@
   <dd>{{ include.set_version.bom.total | default: 'TBD' }}</dd>
   <dt>Pieces (unique)</dt>
   <dd>{{ include.set_version.bom.unique | default: 'TBD' }}</dd>
+{%- assign suffix = '' %}
+{%- if page.layout == 'set' %}
+  {%- assign suffix = include.set_version.version | append: '/' %}
+{%- endif %}
 {%- if include.set_version.inventory %}
   <dt>Inventory</dt>
   {%- assign csv = include.set.set_num | append: "-" |  append: include.set_version.version | append: ".csv" %}
-  <dd><a href="{{ csv }}">{{ csv }}</a></dd>
+  <dd><a href="{{ suffix }}{{ csv }}">{{ csv }}</a></dd>
 {%- endif %}
 {%- if include contains "print_notes" and include.print_notes %}
 {%- include content/notes.html notes=include.set_version.notes %}
 {%- endif %}
+{%- if include.set_version.bom.pages or include.set_version.inventory %}
+<div class="d-flex gap-2 mt-3">
+  {%- if include.set_version.bom.pages %}
+  <a href="{{ suffix }}bom" class="btn btn-outline-secondary btn-sm">BOM</a>
+  {%- endif %}
+  {%- if include.set_version.inventory %}
+  <a href="{{ suffix }}inventory" class="btn btn-outline-secondary btn-sm">Inventory</a>
+  {%- endif %}
+</div>
+{% endif %}
 </dl>

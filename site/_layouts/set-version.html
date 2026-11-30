@@ -11,16 +11,6 @@ layout: page
 <h2>This Version</h2>
 
 {% include content/set-version-summary.html set=page.set set_version=page.set_version print_notes=true %}
-{%- if page.set_version.bom.pages or page.set_version.inventory %}
-<div class="d-flex gap-2 mt-3">
-  {%- if page.set_version.bom.pages %}
-  <a href="bom" class="btn btn-outline-secondary btn-sm">BOM</a>
-  {%- endif %}
-  {%- if page.set_version.inventory %}
-  <a href="inventory" class="btn btn-outline-secondary btn-sm">Inventory</a>
-  {%- endif %}
-</div>
-{% endif %}
 {%- endcapture -%}
 
 <div class="container px-0 py-3">
