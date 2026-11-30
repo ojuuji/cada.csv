@@ -7,12 +7,13 @@ nav_order: 2
 The following files are available for download:
 
 {%- assign prefix = site.github.repository_url | append: "/releases/download/latest" %}
-{%- assign files = "sets.csv, inventories.csv, pieces.csv, aliases.csv, piece_images" | split: ", " %}
+{%- assign files = "sets.csv, inventories.csv, pieces.csv, aliases.csv" | split: ", " %}
 
 |---|---|---|
 {%- for file in files %}
 |{{ file }}|[gzip]({{ prefix }}/{{ file }}.gz)|[zip]({{ prefix }}/{{ file }}.zip)|
 {%- endfor %}
+|piece_images|[tgz]({{ prefix }}/piece_images.tgz)|[zip]({{ prefix }}/piece_images.zip)|
 {: .table .table-sm .table-downloads }
 
 `sets.csv`{: .fs-5 } columns:
