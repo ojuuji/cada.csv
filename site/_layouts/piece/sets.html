@@ -2,4 +2,50 @@
 layout: page
 ---
 
-{{ page.piece.piece_num }}
+{%- capture tabulator_columns -%}
+    [
+      {
+        title:     "SetNum",
+        field:     "set_num",
+        width:     rem(9),
+        vertAlign: "middle",
+        formatter: "link",
+        formatterParams: {
+          url: function(arg) { return `/sets/${arg.getValue()}/`; },
+        },
+      },
+      {
+        title:     "Title",
+        field:     "title",
+        widthGrow: 1,
+        vertAlign: "middle",
+      },
+      {
+        title:     "NumPcs",
+        field:     "total_box",
+        width:     rem(6),
+        vertAlign: "middle",
+        hozAlign:  "center",
+        headerHozAlign: "center",
+        formatter: function(cell) {
+          const value = cell.getValue();
+          return value === null ? "n/a" : value;
+        },
+      },
+      {
+        title:     "Count",
+        field:     "count",
+        width:     rem(5),
+        vertAlign: "middle",
+        hozAlign:  "center",
+        headerHozAlign: "center",
+      },
+    ]
+{%- endcapture %}
+{%- assign sets_json_path = "pieces/" | append: page.piece.piece_num | append: "/sets.json" %}
+{%- include tabulator.html
+   id="piece-sets-table"
+   ajax_path=sets_json_path
+   filter_fields="set_num,title,total_box,count"
+   columns=tabulator_columns
+-%}

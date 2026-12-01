@@ -1,0 +1,22 @@
+---
+---
+[
+{%- assign set_groups = page.piece.sets | group_by: "set_num" %}
+{%- for group in set_groups %}
+{%- assign set = site.data.sets[group.name] %}
+{%- assign quantities = group.items | map: "quantity" | uniq %}
+  {"set_num":{{ set.set_num | jsonify }},"title":{{ set.title | jsonify }},"total_box":{{ set.total_box | jsonify }},"count":
+{%- if quantities.size == 1 %}
+{{- quantities.first | jsonify }}
+{%- else %}
+{%- capture count %}
+{%- for origin in group.items -%}
+{{ origin.version }}: {{ origin.quantity }}{% unless forloop.last %}, {% endunless %}
+{%- endfor -%}
+{%- endcapture %}
+{{- count | jsonify }}
+{%- endif -%}
+}
+{%- unless forloop.last %},{% endunless %}
+{%- endfor %}
+]

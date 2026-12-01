@@ -4,53 +4,53 @@ nav_parent: Explore
 nav_order: 12
 ---
 
-{% capture tabulator_columns %}
-[
-  {
-    title:      "Image",
-    field:      "img",
-    width:      60,
-    headerSort: false,
-    cssClass:   "col-piece-img",
-    formatter:  function(cell) {
-      const value = cell.getValue();
-      if (!value) return "";
-      return `<img src="${value}" height="{{ site.pv_width }}px" width="{{ site.pv_height }}px" loading="lazy"/>`;
-    },
-  },
-  {
-    title:     "Piece #",
-    field:     "piece_num",
-    width:     rem(9),
-    vertAlign: "middle",
-    hozAlign:  "right",
-    headerHozAlign: "right",
-    cssClass:  "col-piece-num",
-    formatter: "link",
-    formatterParams: {
-      url: function(arg) { return `/pieces/${arg.getValue()}/`; },
-    },
-  },
-  {
-    title:     "Description",
-    field:     "desc",
-    widthGrow: 1,
-    vertAlign: "middle",
-    cssClass:  "col-piece-desc",
-  },
-  {
-    title:     "Sets",
-    field:     "num_sets",
-    width:     rem(4),
-    vertAlign: "middle",
-    hozAlign:  "center",
-  },
-]
-{% endcapture %}
-{% include tabulator.html
+{%- capture tabulator_columns -%}
+    [
+      {
+        title:      "Image",
+        field:      "img",
+        width:      60,
+        headerSort: false,
+        cssClass:   "col-piece-img",
+        formatter:  function(cell) {
+          const value = cell.getValue();
+          if (!value) return "";
+          return `<img src="${value}" height="{{ site.pv_width }}px" width="{{ site.pv_height }}px" loading="lazy"/>`;
+        },
+      },
+      {
+        title:     "Piece #",
+        field:     "piece_num",
+        width:     rem(9),
+        vertAlign: "middle",
+        hozAlign:  "right",
+        headerHozAlign: "right",
+        cssClass:  "col-piece-num",
+        formatter: "link",
+        formatterParams: {
+          url: function(arg) { return `/pieces/${arg.getValue()}/`; },
+        },
+      },
+      {
+        title:     "Description",
+        field:     "desc",
+        widthGrow: 1,
+        vertAlign: "middle",
+        cssClass:  "col-piece-desc",
+      },
+      {
+        title:     "Sets",
+        field:     "num_sets",
+        width:     rem(4),
+        vertAlign: "middle",
+        hozAlign:  "center",
+      },
+    ]
+{%- endcapture %}
+{%- include tabulator.html
    id="pieces-table"
    ajax_path="pieces/pieces.json"
    filter_fields="piece_num,desc,num_sets"
    row_height=58
    columns=tabulator_columns
-%}
+-%}

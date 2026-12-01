@@ -94,7 +94,9 @@ module Jekyll
       site.data["pieces"].each do |_, piece|
         site.pages << PiecePage.new(site, piece)
         site.pages << PieceSubPage.new(site, piece, "Sets")
+        site.pages << PieceSetsJson.new(site, piece)
         site.pages << PieceSubPage.new(site, piece, "Set Versions")
+        site.pages << PieceSetVersionsJson.new(site, piece)
         site.pages << PieceSubPage.new(site, piece, "Images") unless piece["images"].nil?
       end
     end
@@ -119,6 +121,22 @@ module Jekyll
       data["parent"] = "Piece #{piece["piece_num"]}"
       data["title"] = "#{data["parent"]} #{name}"
       data["breadcrumb_title"] = name
+      data["piece"] = piece
+    end
+  end
+
+  class PieceSetsJson < PageWithoutAFile
+    def initialize(site, piece)
+      super(site, site.source, "pieces/#{piece["piece_num"]}", "sets.json")
+      data["layout"] = "piece/sets-json"
+      data["piece"] = piece
+    end
+  end
+
+  class PieceSetVersionsJson < PageWithoutAFile
+    def initialize(site, piece)
+      super(site, site.source, "pieces/#{piece["piece_num"]}", "set-versions.json")
+      data["layout"] = "piece/set-versions-json"
       data["piece"] = piece
     end
   end

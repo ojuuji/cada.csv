@@ -2,4 +2,65 @@
 layout: page
 ---
 
-{{ page.piece.piece_num }}
+{%- capture tabulator_columns -%}
+    [
+      {
+        title:     "SetNum",
+        field:     "set_num",
+        width:     rem(9),
+        vertAlign: "middle",
+        formatter: "link",
+        formatterParams: {
+          url: function(arg) { return `/sets/${arg.getValue()}/`; },
+        },
+      },
+      {
+        title:     "Version",
+        field:     "version",
+        width:     rem(6),
+        vertAlign: "middle",
+        hozAlign:  "center",
+        headerHozAlign: "center",
+        formatter: "link",
+        formatterParams: {
+          url: function(arg) {
+            const row = arg.getRow().getData();
+            return `/sets/${row.set_num}/${arg.getValue()}/`;
+          },
+        },
+      },
+      {
+        title:     "Title",
+        field:     "title",
+        widthGrow: 1,
+        vertAlign: "middle",
+      },
+      {
+        title:     "NumPcs",
+        field:     "total_box",
+        width:     rem(6),
+        vertAlign: "middle",
+        hozAlign:  "center",
+        headerHozAlign: "center",
+        formatter: function(cell) {
+          const value = cell.getValue();
+          return value === null ? "n/a" : value;
+        },
+      },
+      {
+        title:     "Count",
+        field:     "count",
+        width:     rem(5),
+        vertAlign: "middle",
+        hozAlign:  "center",
+        headerHozAlign: "center",
+      },
+    ]
+{%- endcapture %}
+{%- assign set_versions_json_path = "pieces/" | append: page.piece.piece_num | append: "/set-versions.json" %}
+{%- include tabulator.html
+   id="piece-set-versions-table"
+   ajax_path=set_versions_json_path
+   filter_fields="set_num,version,title,total_box,count"
+   columns=tabulator_columns
+-%}

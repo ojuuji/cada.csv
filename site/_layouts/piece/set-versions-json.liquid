@@ -1,0 +1,9 @@
+---
+---
+[
+{%- for origin in page.piece.sets %}
+{%- assign set = site.data.sets[origin.set_num] %}
+  {"set_num":{{ set.set_num | jsonify }},"version":{{ origin.version | jsonify }},"title":{{ set.title | jsonify }},"total_box":{{ set.total_box | jsonify }},"count":{{ origin.quantity | jsonify }}}
+{%- unless forloop.last %},{% endunless %}
+{%- endfor %}
+]

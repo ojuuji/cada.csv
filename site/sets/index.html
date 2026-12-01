@@ -4,41 +4,41 @@ nav_parent: Explore
 nav_order: 11
 ---
 
-{% capture tabulator_columns %}
-[
-  {
-    title:     "SetNum",
-    field:     "set_num",
-    width:     rem(9),
-    vertAlign: "middle",
-    formatter: "link",
-    formatterParams: {
-      url: function(arg) { return `/sets/${arg.getValue()}/`; },
-    },
-  },
-  {
-    title:     "Title",
-    field:     "title",
-    widthGrow: 1,
-    vertAlign: "middle",
-  },
-  {
-    title:     "NumPcs",
-    field:     "total_box",
-    width:     rem(6),
-    vertAlign: "middle",
-    hozAlign:  "center",
-    headerHozAlign: "center",
-    formatter: function(cell) {
-      const value = cell.getValue();
-      return value === null ? "n/a" : value;
-    },
-  },
-]
-{% endcapture %}
-{% include tabulator.html
+{%- capture tabulator_columns -%}
+    [
+      {
+        title:     "SetNum",
+        field:     "set_num",
+        width:     rem(9),
+        vertAlign: "middle",
+        formatter: "link",
+        formatterParams: {
+          url: function(arg) { return `/sets/${arg.getValue()}/`; },
+        },
+      },
+      {
+        title:     "Title",
+        field:     "title",
+        widthGrow: 1,
+        vertAlign: "middle",
+      },
+      {
+        title:     "NumPcs",
+        field:     "total_box",
+        width:     rem(6),
+        vertAlign: "middle",
+        hozAlign:  "center",
+        headerHozAlign: "center",
+        formatter: function(cell) {
+          const value = cell.getValue();
+          return value === null ? "n/a" : value;
+        },
+      },
+    ]
+{%- endcapture %}
+{%- include tabulator.html
    id="sets-table"
    ajax_path="sets/sets.json"
    filter_fields="set_num,title,total_box"
    columns=tabulator_columns
-%}
+-%}
