@@ -1,0 +1,40 @@
+---
+title: Parts
+nav_parent: Explore
+nav_order: 13
+---
+
+{%- capture tabulator_columns -%}
+    [
+      {
+        title:     "PartNum",
+        field:     "part_num",
+        width:     rem(9),
+        vertAlign: "middle",
+        formatter: "link",
+        formatterParams: {
+          url: function(arg) { return `/parts/${arg.getValue()}/`; },
+        },
+      },
+      {
+        title:     "Name",
+        field:     "name",
+        widthGrow: 1,
+        vertAlign: "middle",
+      },
+      {
+        title:     "NumPcs",
+        field:     "num_pieces",
+        width:     rem(6),
+        vertAlign: "middle",
+        hozAlign:  "center",
+        headerHozAlign: "center",
+      },
+    ]
+{%- endcapture %}
+{%- include tabulator.html
+   id="parts-table"
+   ajax_path="parts/parts.json"
+   filter_fields="part_num,name,num_pieces"
+   columns=tabulator_columns
+-%}

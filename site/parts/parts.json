@@ -1,0 +1,10 @@
+---
+layout:
+---
+[
+{%- for item in site.data.parts -%}
+{%- assign part = item[1] %}
+  {"part_num":{{ part.part_num | jsonify }},"name":{{ part.name | jsonify }},"num_pieces":{{ part.pieces | size }}}
+{%- unless forloop.last %},{% endunless -%}
+{%- endfor %}
+]
