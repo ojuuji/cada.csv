@@ -461,8 +461,9 @@ with
             piece_num,
             json_group_array(
                 json_object(
-                    'set_num', set_num,
-                    'version', version
+                    'set_num' , set_num,
+                    'version' , version,
+                    'quantity', quantity
                 )
                 order by
                     set_num, version

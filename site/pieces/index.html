@@ -4,106 +4,53 @@ nav_parent: Explore
 nav_order: 12
 ---
 
-{% comment %} <link href="https://unpkg.com/tabulator-tables@6.4.0/dist/css/tabulator_simple.min.css" rel="stylesheet"> {% endcomment %}
-<link href="https://unpkg.com/tabulator-tables@6.4.0/dist/css/tabulator_bootstrap5.min.css" rel="stylesheet">
-
-<div class="filter-container position-relative">
-  <input type="text" class="form-control pe-4" id="filter-input" placeholder="Filter...">
-  <button class="btn btn-link position-absolute top-50 end-0 translate-middle-y pe-2 p-0 d-none" id="filter-clear">
-    <i class="bi bi-x-lg"></i>
-  </button>
-</div>
-
-<div id="pieces-table" class="pt-3"></div>
-
-<script type="text/javascript" src="https://unpkg.com/tabulator-tables@6.4.0/dist/js/tabulator.min.js"></script>
-<script>
-  const rem = num => Math.round(num * parseFloat(getComputedStyle(document.documentElement).fontSize));
-  const imgwh = 50;
-  const table = new Tabulator("#pieces-table", {
-    ajaxURL:           "{% link pieces/pieces.json %}",
-    layout:            "fitColumns",
-    rowHeight:         imgwh + 8,
-    selectableRows:    false,
-    pagination:        true,
-    paginationCounter: "rows",
-    paginationSizeSelector: [10, 25, 50, 100, 500],
-    paginationSize:    10,
-    paginationCounter: function(pageSize, currentRow, currentPage, totalRows, totalPages) {
-      return `${currentRow}-${Math.min(currentRow + pageSize - 1, totalRows)}/${totalRows} (#${currentPage}/${totalPages})`;
+{% capture tabulator_columns %}
+[
+  {
+    title:      "Image",
+    field:      "img",
+    width:      60,
+    headerSort: false,
+    cssClass:   "col-piece-img",
+    formatter:  function(cell) {
+      const value = cell.getValue();
+      if (!value) return "";
+      return `<img src="${value}" height="{{ site.pv_width }}px" width="{{ site.pv_height }}px" loading="lazy"/>`;
     },
-    langs: {
-      "default": {
-        pagination: {
-          page_size: "Rows",
-        }
-      }
+  },
+  {
+    title:     "Piece #",
+    field:     "piece_num",
+    width:     rem(9),
+    vertAlign: "middle",
+    hozAlign:  "right",
+    headerHozAlign: "right",
+    cssClass:  "col-piece-num",
+    formatter: "link",
+    formatterParams: {
+      url: function(arg) { return `/pieces/${arg.getValue()}/`; },
     },
-    columns: [
-      {
-        title:      "Image",
-        field:      "img",
-        width:      Math.max(imgwh + 8, 60),
-        headerSort: false,
-        cssClass:   "col-piece-img",
-        formatter:  function(cell) {
-          const value = cell.getValue();
-          if (!value) return "";
-          return `<img src="${value}" height="{{ site.pv_width }}px" width="{{ site.pv_height }}px" loading="lazy"/>`;
-        },
-      },
-      {
-        title:     "Piece #",
-        field:     "piece_num",
-        width:     rem(9),
-        vertAlign: "middle",
-        hozAlign:  "right",
-        headerHozAlign: "right",
-        cssClass:  "col-piece-num",
-        formatter: "link",
-        formatterParams: {
-          url: function(arg) { return `/pieces/${arg.getValue()}/`; },
-        },
-      },
-      {
-        title:     "Description",
-        field:     "desc",
-        widthGrow: 1,
-        vertAlign: "middle",
-        cssClass:  "col-piece-desc",
-      },
-      {
-        title:     "Sets",
-        field:     "num_sets",
-        width:     65,
-        vertAlign: "middle",
-        hozAlign:  "center",
-      },
-    ],
-  });
-
-  const filterInput = document.getElementById("filter-input");
-  const filterClear = document.getElementById("filter-clear");
-
-  filterInput.addEventListener("input", function () {
-    const value = this.value;
-    filterClear.classList.toggle("d-none", filterInput.value === "");
-
-    if (value) {
-      table.setFilter([[
-        {field: "piece_num", type: "like", value},
-        {field: "desc", type: "like", value},
-        {field: "num_sets",  type: "like", value},
-      ]]);
-    }
-    else {
-      table.clearFilter();
-    }
-  });
-
-  filterClear.addEventListener("click", function () {
-    filterInput.value = "";
-    filterInput.dispatchEvent(new Event("input"));
-    filterInput.focus();
-  });
-</script>
+  },
+  {
+    title:     "Description",
+    field:     "desc",
+    widthGrow: 1,
+    vertAlign: "middle",
+    cssClass:  "col-piece-desc",
+  },
+  {
+    title:     "Sets",
+    field:     "num_sets",
+    width:     rem(4),
+    vertAlign: "middle",
+    hozAlign:  "center",
+  },
+]
+{% endcapture %}
+{% include tabulator.html
+   id="pieces-table"
+   ajax_path="pieces/pieces.json"
+   filter_fields="piece_num,desc,num_sets"
+   row_height=58
+   columns=tabulator_columns
+%}

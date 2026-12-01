@@ -1,0 +1,10 @@
+---
+layout:
+---
+[
+{%- for item in site.data.sets -%}
+{%- assign set = item[1] %}
+{"set_num":{{ set.set_num | jsonify }},"title":{{ set.title | jsonify }},"total_box":{{ set.total_box | jsonify }}}
+{%- unless forloop.last %},{% endunless -%}
+{%- endfor -%}
+]

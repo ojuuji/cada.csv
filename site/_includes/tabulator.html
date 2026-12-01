@@ -1,0 +1,59 @@
+<link href="https://unpkg.com/tabulator-tables@6.4.0/dist/css/tabulator_bootstrap5.min.css" rel="stylesheet">
+
+<div class="filter-container position-relative">
+  <input type="text" class="form-control pe-4" id="{{ include.id }}-filter-input" placeholder="Filter..." aria-label="Filter table">
+  <button class="btn btn-link position-absolute top-50 end-0 translate-middle-y pe-2 p-0 d-none" id="{{ include.id }}-filter-clear" aria-label="Clear filter">
+    <i class="bi bi-x-lg"></i>
+  </button>
+</div>
+
+<div id="{{ include.id }}" class="pt-3"></div>
+
+<script type="text/javascript" src="https://unpkg.com/tabulator-tables@6.4.0/dist/js/tabulator.min.js"></script>
+<script>
+  const rem = num => Math.round(num * parseFloat(getComputedStyle(document.documentElement).fontSize));
+  const table = new Tabulator("#{{ include.id }}", {
+    ajaxURL:           "{% link {{ include.ajax_path }} %}",
+    layout:            "fitColumns",
+{%- if include contains "row_height" %}
+    rowHeight:         {{ include.row_height }},
+{%- endif %}
+    selectableRows:    false,
+    pagination:        true,
+    paginationSizeSelector: [10, 25, 50, 100, 500],
+    paginationSize:    10,
+    paginationCounter: function(pageSize, currentRow, currentPage, totalRows, totalPages) {
+      return `${currentRow}-${Math.min(currentRow + pageSize - 1, totalRows)}/${totalRows} (#${currentPage}/${totalPages})`;
+    },
+    langs: {
+      "default": {
+        pagination: {
+          page_size: "Rows",
+        }
+      }
+    },
+    columns: {{ include.columns }},
+  });
+
+  const filterInput = document.getElementById("{{ include.id }}-filter-input");
+  const filterClear = document.getElementById("{{ include.id }}-filter-clear");
+  const filterFields = {{ include.filter_fields | split: "," | jsonify }};
+
+  filterInput.addEventListener("input", function () {
+    const value = this.value;
+    filterClear.classList.toggle("d-none", value === "");
+
+    if (value) {
+      table.setFilter([filterFields.map(field => ({field, type: "like", value}))]);
+    }
+    else {
+      table.clearFilter();
+    }
+  });
+
+  filterClear.addEventListener("click", function () {
+    filterInput.value = "";
+    filterInput.dispatchEvent(new Event("input"));
+    filterInput.focus();
+  });
+</script>
